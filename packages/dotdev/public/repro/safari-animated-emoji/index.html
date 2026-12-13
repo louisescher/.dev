@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<title>Animated image frames smear when drawn to canvas</title>
+		<style>
+			:root {
+				color-scheme: light;
+				font: 16px/1.5 system-ui, sans-serif;
+				color: #1d1d1f;
+				background: #ffffff;
+			}
+
+			body {
+				max-width: 920px;
+				margin: 0 auto;
+				padding: 32px 20px 64px;
+			}
+
+			h1 {
+				font-size: 1.6rem;
+				line-height: 1.25;
+			}
+
+			h2 {
+				margin-top: 48px;
+				padding-top: 16px;
+				border-top: 1px solid #d2d2d7;
+			}
+
+			h3 {
+				margin: 32px 0 4px;
+				font-size: 1rem;
+			}
+
+			h3 + p {
+				margin-top: 0;
+				color: #515154;
+			}
+
+			pre {
+				padding: 12px;
+				overflow-x: auto;
+				background: #f5f5f7;
+				font-size: 0.85rem;
+				white-space: pre-wrap;
+			}
+
+			.frames {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: flex-start;
+				gap: 16px;
+			}
+
+			.frames > * {
+				background-color: #ffffff;
+				background-image: conic-gradient(
+					#e5e5ea 25%,
+					transparent 0 50%,
+					#e5e5ea 0 75%,
+					transparent 0
+				);
+				background-size: 16px 16px;
+			}
+
+			.result.problem {
+				color: #b00000;
+				font-weight: 600;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Animated image frames smear when drawn to canvas</h1>
+		<p>
+			An app draws animated emoji to a 2D canvas. It decodes the frames with
+			<code>ImageDecoder</code>, turns each one into an
+			<code>ImageBitmap</code>, and draws them in a loop with
+			<code>clearRect()</code> and <code>drawImage()</code>. In Safari 27.3
+			beta, the animation smears: parts of earlier frames stay visible under
+			later ones. The <code>&lt;img&gt;</code> element shows the same file
+			correctly.
+		</p>
+		<p>
+			This page runs each step of that pipeline on its own, so the step that
+			goes wrong stands out. Every row shows the animation on a canvas and all
+			decoded frames side by side. The page also reads every frame back with
+			<code>getImageData()</code> and counts opaque pixels outside the area
+			that the file's frame rectangles and disposal modes allow. Frames with
+			such pixels get a red outline.
+		</p>
+
+		<h2>Steps to reproduce</h2>
+		<ol>
+			<li>Open this page in Safari 27.3 beta.</li>
+			<li>Compare each canvas row with the <code>&lt;img&gt;</code> reference.</li>
+			<li>
+				Select <strong>Copy report</strong> to copy the environment and the
+				results as text.
+			</li>
+		</ol>
+		<p>
+			<strong>Expected:</strong> every row matches the reference, and no
+			frame has pixels outside its allowed area.
+		</p>
+		<p>
+			<strong>Actual:</strong> frames contain leftovers of earlier frames.
+		</p>
+		<p>
+			Serve the folder over HTTP to run it locally, for example with
+			<code>python3 -m http.server</code>. The page loads ES modules and
+			fetches the images, so it does not work from a <code>file://</code>
+			URL.
+		</p>
+
+		<h2>Environment</h2>
+		<pre id="environment">Loading...</pre>
+		<button id="copy" type="button" disabled>Copy report</button>
+
+		<div id="results"></div>
+
+		<h2>Test image</h2>
+		<p>
+			<a href="https://7tv.app/emotes/01G08M28KR000BNDCWZMDRQ24X">Joel</a>
+			by klarc on 7TV, as 192x64 animated WebP and GIF. Most WebP frames cover
+			only part of the canvas and use background disposal without blending.
+		</p>
+
+		<script type="module" src="./repro.js"></script>
+	</body>
+</html>
