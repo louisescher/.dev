@@ -19,7 +19,7 @@ export default defineConfig({
 		port: 4321,
 	},
 	redirects: {
-		"/you-dont-have-a-bluesky-account": "/blog/you-dont-have-a-bluesky-account"
+		"/you-dont-have-a-bluesky-account": "/blog/you-dont-have-a-bluesky-account",
 	},
 	markdown: {
 		processor: satteri({
