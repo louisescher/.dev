@@ -17,7 +17,7 @@ article hr {
 	background-color: #353535;
 }
 
-p:has(img) {
+p:has(img):not(:has(.mention)) {
 	display: flex;
 	align-items: center;
 	justify-content: center;

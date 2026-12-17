@@ -1,9 +1,12 @@
+import { satteri } from "@astrojs/markdown-satteri";
 import mdx from "@astrojs/mdx";
 import node from "@astrojs/node";
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 import expressiveCode from "astro-expressive-code";
 import spectre from "./package/src";
+import { embeds } from "./src/util/markdown/embeds";
+import { mentions } from "./src/util/markdown/mentions";
 
 // https://astro.build/config
 export default defineConfig({
@@ -17,6 +20,11 @@ export default defineConfig({
 	},
 	redirects: {
 		"/you-dont-have-a-bluesky-account": "/blog/you-dont-have-a-bluesky-account"
+	},
+	markdown: {
+		processor: satteri({
+			mdastPlugins: [mentions, embeds],
+		}),
 	},
 	vite: {
 		server: {
