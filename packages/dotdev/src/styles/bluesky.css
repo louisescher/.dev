@@ -75,3 +75,30 @@ article .bluesky-post-container .media-container {
 article .bluesky-post-container .media-container .thumbnail {
 	object-fit: contain;
 }
+
+article .bluesky-post-container .image-grid-container:has(.image-grid--1) {
+	aspect-ratio: auto;
+}
+
+article
+	.bluesky-post-container
+	.image-grid-container
+	.image-grid--1
+	.image-grid-item {
+	display: flex;
+	justify-content: center;
+	background-color: #000000;
+}
+
+article
+	.bluesky-post-container
+	.image-grid-container
+	.image-grid--1
+	.image-grid-item
+	img {
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	max-height: min(32rem, 70vh);
+	object-fit: contain;
+}
