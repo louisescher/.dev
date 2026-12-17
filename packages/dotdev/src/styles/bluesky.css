@@ -107,3 +107,10 @@ article
 	max-height: min(32rem, 70vh);
 	object-fit: contain;
 }
+
+article .bluesky-post-container .bluesky-video {
+	display: block;
+	width: 100%;
+	max-height: min(32rem, 70vh);
+	background-color: #000000;
+}

@@ -23,7 +23,7 @@ const YOUTUBE_PATTERN =
 
 const EMBEDS: Embed[] = [
 	{
-		component: "BlueskyPost",
+		component: "BlueskyEmbed",
 		match: (url) => (BLUESKY_POST_PATTERN.test(url) ? url : undefined),
 	},
 	{

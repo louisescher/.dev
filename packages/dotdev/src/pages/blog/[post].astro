@@ -5,7 +5,8 @@ import "../../styles/bluesky.css";
 import type { CollectionEntry } from "astro:content";
 import { getCollection, render } from "astro:content";
 import type { GetStaticPaths } from "astro";
-import { BlueskyPost, YouTube } from "astro-embed";
+import { YouTube } from "astro-embed";
+import BlueskyEmbed from "../../components/BlueskyEmbed.astro";
 import BuyMeACoffee from "../../components/BuyMeACoffee.astro";
 import Card from "../../components/Card.astro";
 import Comments from "../../components/Comments.astro";
@@ -114,7 +115,7 @@ const { Content, headings } = await render(post);
 				<RSSHint />
 				<BuyMeACoffee />
 			</div>
-			<Content components={{ BlueskyPost, YouTube }} />
+			<Content components={{ BlueskyEmbed, YouTube }} />
 			<hr class="end-of-article" />
 			<div class="hints">
 				<RSSHint />
