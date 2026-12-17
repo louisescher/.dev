@@ -65,6 +65,11 @@ article .bluesky-post-container .timestamp {
 
 article .bluesky-post-container .bluesky-logo {
 	max-width: none;
+	transition: none;
+}
+
+article .bluesky-post-container .bluesky-logo:hover {
+	transform: none;
 }
 
 article .bluesky-post-container .media-container {
