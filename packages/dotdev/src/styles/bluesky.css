@@ -56,6 +56,7 @@ article .bluesky-post-container .post-text a:hover {
 
 article .bluesky-post-container img {
 	border: none;
+	background-color: transparent;
 }
 
 article .bluesky-post-container .timestamp {
