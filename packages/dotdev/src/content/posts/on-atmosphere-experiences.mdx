@@ -18,9 +18,9 @@ Something that's been on my mind recently is a slide from Svelte creator Rich Ha
 
 For some reason, this has stuck with me. We live in weird times! I hate bringing up the whole "times are changing" thing, I'm sure you're as fed up with the world changing every two seconds when you look away, as if the world turned into a giant weeping angel overnight. Alas, it's what we have to deal with.
 
-For the last year, I've been chipping away at a project called [Colibri](https://colibri.social). It's a Discord-style chat app that me and my good friend [Reuben](https://otterlord.dev) started working on as a response to Discord introducing age estimation and verification in February. It was a prototype back then, but it quickly caught attention from the community that's been forming around the technology it's built with.
+For the last year, I've been chipping away at a project called [Colibri](https://colibri.social). It's a Discord-style chat app that me and my good friend @otterlord.dev started working on as a response to Discord introducing age estimation and verification in February. It was a prototype back then, but it quickly caught attention from the community that's been forming around the technology it's built with.
 
-## H2
+## Down the Rabbit Hole
 
 Usually, this is the part of the post where I'd proceed to explain the technology behind Colibri, then proceed to nerd out for approximately three A4 pages before realizing I'd gone off-topic. But since we're here to talk about user experience, let's try to imagine that we're someone that has used social media, but that hasn't used a lot of technology in their life. You have a phone, which just works, you at most use Instagram, and you're fine with that. Read the next paragraph with this mindset.
 
@@ -30,15 +30,15 @@ Just as an experiment, I called my mom and read that paragraph to her. Her respo
 
 > *Silence for ~10s*
 >
-> Ah.
+> Eh.
 >
 > *Silence for another ~10s*
 >
 > Cool. That sure is a lot of information.
 
-My mom doesn't even have Instagram. Sure, she has a phone that works. But I think it's probably fair to say that, even for someone who is somewhat familiar with technology, the above paragraph is nothing but buzzword soup.
+My mom doesn't have Instagram. Sure, she has a phone that works. But I think it's probably fair to say that, even for someone who is somewhat familiar with technology, the above paragraph is nothing but buzzword soup.
 
-## H2
+## Finding our Footing
 
 So why am I even writing about this? We all know that the user experience of throwing a bunch of keywords at someone isn't exactly riveting. But I think we (the AT Protocol developer community) dug ourselves a bit of a hole, and it's becoming more and more apparent that the hole is getting deeper.
 
@@ -48,7 +48,7 @@ https://bsky.app/profile/dame.is/post/3n4nuug5bys2s
 
 So then, what hole do we find ourselves in?
 
-## H2
+## A Mad Man's Cave
 
 If the hole had words on the walls, it'd be a lot of "experience", prefaced with either "user" or "developer". Let's start with the user side.
 
@@ -66,7 +66,7 @@ Having implemented these changes, let's return to the previous sentence:
 
 Sounds a lot more approachable, right?
 
-## H2
+## Breathing Excercises
 
 I imagine you're already thinking about the last hurdle: how do we explain people what "the Atmosphere" is? The good thing is, work on this is already being done by the @atmosphere.coop and the "Login with Atmosphere" circle. That team has been working on making the login experience better for users, and has been researching how to get the term "Atmosphere" across to users, so it's understandable.
 
@@ -78,7 +78,7 @@ How's that for UX? I can already hear some of you screaming about how this isn't
 
 The other part of you that hasn't screamed at the screen yet is probably thinking how any of this is going to work out if Bluesky PBC doesn't get their shit together and starts to use the same terminology we do, while also introducing OAuth. Good news: Bluesky *does* care, and they've both sponsored the Coop's research into the "Login with Atmosphere" project, and have confirmed that they'll be using OAuth starting in 2027.
 
-## h2
+## The Other Half
 
 Let's look at the other side of the table for a bit. I think if you're reading this, you either are a developer working with ATproto, or you're likely very invested in the standard and know about most of the terminology. And if we want more users, we now need:
 
@@ -90,7 +90,7 @@ The AT Protocol is great, and I think we all agree on this. I love me a good, de
 
 I've been working with the protocol for almost a year now, and when I started, the learning curve was already ridiculous. We're building on existing standards here, we're building on the web, so why does everything need a new name? You think learning how to drive a manual is difficult? Try learning how the AT Protocol works while learning all the correct terminology.
 
-## h2
+## Now Drop That Clutch
 
 Don't get me wrong, [the art of naming things](https://kennethreitz.org/essays/2025-09-07-the_art_of_naming_things_in_code) is something I love just as much as the next person. My side projects get cool code names. My Notion has a lot of code words for organization purposes. But why are we reinventing basic terminology for cool acronyms here?
 
@@ -102,7 +102,7 @@ I think we can learn from the failure of my overworked brain struggling to learn
 
 @mfzx.net has made this [awesome thread](https://bsky.app/profile/mfzx.net/post/3n3ix4cytwttr) on what they believe might be some cool naming changes, and I'd like to riff on them.
 
-## h2
+## (Insert Sick Guitar Riff)
 
 First, they propose renaming the "PDS" to "Account host", a notion I fully agree with. An account host is something that hosts your account, while a PDS could be anything from "Personal Data Server" to "Pokemon Distribution System".
 
@@ -110,7 +110,7 @@ Second, they propose changing the term "AppView" to "App Server", which I don't 
 
 Lastly, the client/app can just stay that, now that App and AppView don't sound so similar anymore. I also think stuff like the "Relay" and "Firehose" are fine, as long as they're well explained. Anything that isn't an acronym or already has a name that fits better, basically.
 
-## h2
+## The Final Bosses...
 
 We've now established a framework for what to name things, and how to explain our apps to users. Two issues remain:
 
@@ -128,7 +128,7 @@ Pressuring them will only lead to them associating the technology with an uncomf
 
 For the second one, I think we need some content creators to make videos based on the terminology discussed above. And yes, we need both! Most modern audiences sit on TikTok, Instagram, and YouTube. Endless blog posts, as much as we enjoy writing them, **will not bring users or developers into the Atmosphere**.
 
-## h2
+## ... Phase Two
 
 Again, we've got two cases here, and there are two really cool pieces of content I'd like to highlight. First, @chaosgreml.in has made an awesome explainer about how logging in works in the Atmosphere:
 
@@ -142,9 +142,9 @@ https://bsky.app/profile/brittanyellich.com/post/3n4qddlgyvs2b
 
 I'd like to see more content specifically aimed at either demographic, while not trying to include both. They're very different, the things we want to talk to them about differ, and the interests do as well.
 
-## h2
+## See Those Tunnels?
 
-Of course, the UX/DX discussion doesn't end there. The user experience of each app, as I mentioned before, has a gigantic impact on whether you'll be able to make users want to use it and stay active on it. The developer experience on ATproto can also be improved in a lot of ways, for example, lexicon publishing. But that's a topic for a different post. I'm sure we can learn a lot from [Astro](https://astro.build/), [Nuxt](https://nuxt.com/), and others here.
+Of course, the UX/DX discussion doesn't end there, much like a rabbit hole seems to go on forever. The user experience of each app, as I mentioned before, has a gigantic impact on whether you'll be able to make users want to use it and stay active on it. The developer experience on ATproto can also be improved in a lot of ways, for example, lexicon publishing. But that's a topic for a different post. I'm sure we can learn a lot from [Astro](https://astro.build/), [Nuxt](https://nuxt.com/), and others here.
 
 I'd like to end this post by looping back around to the Rich Harris quote. I feel like we all care about the Atmosphere, a lot. We're all really excited, we all want to make cool shit, and we want to get as many people in on the awesome technology we have here. My concern is that, because we care so much, we sometimes get a little lost in our cool names and apps and lose ourselves in specifics.
 
