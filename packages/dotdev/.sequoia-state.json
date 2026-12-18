@@ -1,0 +1,74 @@
+{
+  "posts": {
+    "src/content/posts/building-a-ui-lib.mdx": {
+      "contentHash": "496db08fbb256772727f917d6aeb254ff78857abdcf2974bb9b0766082a7f379",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3mn7guojt3s24",
+      "lastPublished": "2024-12-17T00:00:00.000Z",
+      "slug": "building-a-ui-lib"
+    },
+    "src/content/posts/how-to-test-your-astro-site.mdx": {
+      "contentHash": "198fd94f530e401d154ef2ed2b20c7642a5330aa308bcc257c0a9a24aa6f41b2",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3mn7guoduo224",
+      "lastPublished": "2025-04-01T00:00:00.000Z",
+      "slug": "how-to-test-your-astro-site"
+    },
+    "src/content/posts/pixel-perfect-studiocms-dev.mdx": {
+      "contentHash": "ab633bf1cffbdac2a27db5f3430ff58a2d6da6026219b92dfba38bb6087c976b",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3mn7guo4n7s24",
+      "lastPublished": "2025-04-05T00:00:00.000Z",
+      "slug": "pixel-perfect-studiocms-dev"
+    },
+    "src/content/posts/ai-artificial-incompetence.mdx": {
+      "contentHash": "ebc645155d1baceb99a5902feb0e58ac2f5a7e5d8bb3e241fd8827d04cd46938",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3mn7guntcfc24",
+      "lastPublished": "2025-04-19T00:00:00.000Z",
+      "slug": "ai-artificial-incompetence"
+    },
+    "src/content/posts/astro-integrations-explained.mdx": {
+      "contentHash": "dfbab876cf26422e01544d752deb2c6c6f43b8e0df839d3f3ab6448e52d1d74c",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3mn7gunlw2s24",
+      "lastPublished": "2025-05-29T00:00:00.000Z",
+      "slug": "astro-integrations-explained"
+    },
+    "src/content/posts/understanding-css-easing-functions.mdx": {
+      "contentHash": "2e1f86d04d93c36e163d6483b2816ecfb5666c800f2e99ceaf465a89533a2c36",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3mn7gunetis24",
+      "lastPublished": "2025-06-19T00:00:00.000Z",
+      "slug": "understanding-css-easing-functions"
+    },
+    "src/content/posts/a-successor-to-e-mail.mdx": {
+      "contentHash": "d6b8eef1ea887c8378ac0a6f8fa1292fc82f8264faa6d73378a4a587019f42f0",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3mn7gumzzsc24",
+      "lastPublished": "2025-07-03T00:00:00.000Z",
+      "slug": "a-successor-to-e-mail"
+    },
+    "src/content/posts/why-writing-blogs-isnt-hard.mdx": {
+      "contentHash": "e74ccd07a12e3bcb7e53d4c1ac62c780f2a9e6fa23a25705b6181042e2b1c545",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3mn7gumpb3224",
+      "lastPublished": "2025-07-08T00:00:00.000Z",
+      "slug": "why-writing-blogs-isnt-hard"
+    },
+    "src/content/posts/would-you-still-love-me-if-i-was-a-white-hat-tool.mdx": {
+      "contentHash": "084f49f870984d370df34398f0c35b501fd5a043d544e21e7621bc4a1cfae6a7",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3mn7gumgbxk24",
+      "lastPublished": "2026-01-13T00:00:00.000Z",
+      "slug": "would-you-still-love-me-if-i-was-a-white-hat-tool"
+    },
+    "src/content/posts/you-dont-have-a-bluesky-account.mdx": {
+      "contentHash": "3f6a704bf9ea1c5cc670733d2f8bc9a896c5a2df976ff9c4dd2919fc275b0a7b",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3mytvigoynt2x",
+      "lastPublished": "2026-12-18T09:41:19.088Z",
+      "slug": "you-dont-have-a-bluesky-account"
+    },
+    "src/content/posts/on-atmosphere-experiences.mdx": {
+      "contentHash": "0eb29435b60a2df71a166fade0b36a8fa0e54dc78f94e116a3f3c27ba0406644",
+      "atUri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.document/3n4wpbq4ivs2e",
+      "lastPublished": "2026-12-18T09:41:18.661Z",
+      "slug": "on-atmosphere-experiences"
+    }
+  },
+  "publication": {
+    "cid": "bafyreih36tsbw7uwvrqauhhuxflzka2k5pi2hxgjk3z3arlerp6i2vseyq",
+    "uri": "at://did:plc:w64dlsa4zwjv2wljlvmymldc/site.standard.publication/3mn6dcjt4hc24"
+  }
+}
