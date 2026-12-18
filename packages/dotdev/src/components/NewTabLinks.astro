@@ -1,0 +1,10 @@
+---
+const html = await Astro.slots.render("default");
+
+const rewritten = html.replace(
+	/<a\b(?![^>]*\btarget=)/g,
+	'<a target="_blank" rel="noopener noreferrer"',
+);
+---
+
+<Fragment set:html={rewritten} />

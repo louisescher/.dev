@@ -14,6 +14,7 @@
 		"postbuild": "pagefind --site dist/client"
 	},
 	"dependencies": {
+		"@astrojs/markdown-satteri": "0.4.5",
 		"@astrojs/mdx": "8.1.1",
 		"@astrojs/node": "11.1.9",
 		"@astrojs/rss": "4.0.19",
@@ -34,6 +35,7 @@
 		"astro-expressive-code": "^0.43.1",
 		"chart.js": "^4.5.0",
 		"drizzle-orm": "^0.38.3",
+		"hls.js": "^1.7.5",
 		"human-date": "^1.4.0",
 		"sharp": "^0.35.2"
 	},

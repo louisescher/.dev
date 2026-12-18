@@ -1,0 +1,88 @@
+---
+import { BlueskyPost } from "astro-embed";
+import NewTabLinks from "./NewTabLinks.astro";
+
+interface Props {
+	id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<NewTabLinks>
+	<BlueskyPost id={id} />
+</NewTabLinks>
+
+<script>
+	const HLS_TYPE = "application/vnd.apple.mpegurl";
+
+	type SourceAttacher = (video: HTMLVideoElement, playlist: string) => void;
+
+	const playlistFor = (thumbnail: string) => {
+		return thumbnail.replace(/\/thumbnail\.jpg$/, "/playlist.m3u8");
+	};
+
+	const loadAttacher = async (): Promise<SourceAttacher | undefined> => {
+		const { default: Hls } = await import("hls.js");
+
+		if (Hls.isSupported()) {
+			return (video, playlist) => {
+				const hls = new Hls();
+
+				hls.loadSource(playlist);
+				hls.attachMedia(video);
+			};
+		}
+
+		if (!document.createElement("video").canPlayType(HLS_TYPE)) {
+			return undefined;
+		}
+
+		return (video, playlist) => {
+			video.src = playlist;
+		};
+	};
+
+	const createVideo = (thumbnail: HTMLImageElement, ratio: string) => {
+		const video = document.createElement("video");
+
+		video.className = "bluesky-video";
+		video.controls = true;
+		video.playsInline = true;
+		video.poster = thumbnail.src;
+		video.style.aspectRatio = ratio;
+
+		return video;
+	};
+
+	const play = async (event: MouseEvent) => {
+		const link = event.currentTarget as HTMLAnchorElement;
+		const container = link.querySelector<HTMLElement>(".media-container");
+		const thumbnail = container?.querySelector<HTMLImageElement>(".thumbnail");
+
+		if (!container || !thumbnail) return;
+
+		event.preventDefault();
+
+		const attach = await loadAttacher();
+
+		if (!attach) {
+			window.open(link.href, "_blank", "noopener,noreferrer");
+
+			return;
+		}
+
+		const video = createVideo(thumbnail, container.style.aspectRatio);
+
+		link.replaceWith(video);
+		attach(video, playlistFor(thumbnail.src));
+
+		await video.play().catch(() => undefined);
+	};
+
+	const links = document.querySelectorAll<HTMLAnchorElement>(
+		".bluesky-post-container a:has(.play-button)",
+	);
+
+	for (const link of links) link.addEventListener("click", play);
+</script>

@@ -1,0 +1,116 @@
+article .mention {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0 0.4rem 0 0.2rem;
+	vertical-align: bottom;
+	line-height: 1.5;
+	white-space: nowrap;
+	background-color: rgba(var(--primary-rgb), 0.15);
+	border: 1px solid rgba(var(--primary-rgb), 0.35);
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+article .mention:hover {
+	text-decoration: none;
+	background-color: rgba(var(--primary-rgb), 0.3);
+}
+
+article .mention-avatar {
+	width: 1.1em;
+	height: 1.1em;
+	border: none;
+	border-radius: 50%;
+	background-color: #0b0b0b;
+	object-fit: cover;
+}
+
+article .bluesky-post-container {
+	--bluesky-color-text: #ffffff;
+	--bluesky-color-text-secondary: #9a9a9a;
+	--bluesky-color-border: #353535;
+	--bluesky-color-background: #0b0b0b;
+	--bluesky-color-background-hover: #161616;
+	--bluesky-color-link: var(--primary-light);
+	--bluesky-font-family: inherit;
+	--bluesky-font-size-lg: 1rem;
+	--bluesky-font-size-base: 0.925rem;
+	--bluesky-radius-sm: 0;
+	--bluesky-radius-md: 0;
+	--bluesky-radius-lg: 0;
+	--bluesky-content-max-width: 100%;
+	--bluesky-content-min-width: 0;
+
+	margin-block: 1.5rem;
+}
+
+article .bluesky-post-container .post-text a {
+	color: var(--primary-light);
+}
+
+article .bluesky-post-container .post-text a:hover {
+	color: var(--primary-lightest);
+}
+
+article .bluesky-post-container img {
+	border: none;
+	background-color: transparent;
+}
+
+article .bluesky-post-container .timestamp {
+	font-family: "Geist Mono", monospace;
+}
+
+article .bluesky-post-container .bluesky-logo {
+	max-width: none;
+	transition: none;
+}
+
+article .bluesky-post-container .bluesky-logo:hover {
+	transform: none;
+}
+
+article .bluesky-post-container .media-container {
+	max-height: min(32rem, 70vh);
+	background-color: #000000;
+}
+
+article .bluesky-post-container .media-container .thumbnail {
+	object-fit: contain;
+}
+
+article .bluesky-post-container .image-grid-container:has(.image-grid--1) {
+	aspect-ratio: auto;
+}
+
+article
+	.bluesky-post-container
+	.image-grid-container
+	.image-grid--1
+	.image-grid-item {
+	display: flex;
+	justify-content: center;
+	background-color: #000000;
+}
+
+article
+	.bluesky-post-container
+	.image-grid-container
+	.image-grid--1
+	.image-grid-item
+	img {
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	max-height: min(32rem, 70vh);
+	object-fit: contain;
+}
+
+article .bluesky-post-container .bluesky-video {
+	display: block;
+	width: 100%;
+	max-height: min(32rem, 70vh);
+	background-color: #000000;
+}
