@@ -315,7 +315,7 @@ This does not define the facets in use. Hypothetically, we could establish a bas
 
 A conversation is a chat between at least two and at max. 10 people.
 
-Each 1:1 conversation is identifiable via a deterministic ID derived from the participant's DIDs. This helps avoid problems when two users start a conversation with the same two people at the same time. For larger conversations, a hash of the entry that created the conversation is used.
+Every 1:1 conversation is identifiable via a deterministic ID derived from the participant's DIDs. This helps avoid problems when two users start a conversation with the same two people at the same time. For larger conversations, a hash of the entry that created the conversation is used.
 
 Messages are written once, to the outbox of the user, after which the bell of every recipient is rung once by updating the bell record. The bell ringing is the main reason for the 10 people limit, linear scaling and all.
 
@@ -325,7 +325,7 @@ Let's take a look at how this actually works in practice!
 
 #### Setup
 
-For a user to be able to use the SEAL core, they need to own a inbox and a cabinet space. Any client wanting to offer SEAL DMs should check whether the user already has these spaces, and create them if they don't exist.
+For a user to be able to use the SEAL core, they need to own an inbox and a cabinet space. Any client wanting to offer SEAL DMs should check whether the user already has these spaces, and create them if they don't exist.
 
 Next, the client should add relevant contacts for the user.
 
@@ -538,11 +538,11 @@ The vault is a special record that contains the identity key and every user key.
 
 It can be unlocked using various methods, all of which wrap the vault key. The generated recovery key must always be one of them. [Passkeys](#passkeys) can also be used, depending on OS support. It is stored as an encrypted record in the cabinet.
 
-The vault should only be opened from .... ???
+The vault should only be opened from ... ???
 
 ##### The Manifest
 
-The manifest is a space with the `memberspace` policy. It is readable only by contacts and group conversation members. It's URI is `at:space/{owner}/seal.tmp.manifest/self`.
+The manifest is a space with the `memberspace` policy. It is readable only by contacts and group conversation members. Its URI is `at:space/{owner}/seal.tmp.manifest/self`.
 
 It holds the following records:
 
