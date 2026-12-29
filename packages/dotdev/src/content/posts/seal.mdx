@@ -104,7 +104,7 @@ The mailbox holds three types of records:
 | `seal.tmp.invite` | TID | Invitee | Conversation ID, membership log |
 | `seal.tmp.bell` | Outbox key | Sender | record key of the newest message |
 
-By default, `request` entries are blocked due to the default contact-only policy. Opening up the space for public writes allows for anyone to create a `request` entry in the recipient's mailbox, which apps should surface.
+By default, `request` entries are blocked due to the default contact-only policy. Opening up the space for public writes allows for anyone to create a `request` entry in the recipient's mailbox, which clients should surface.
 
 **URI**: `at:space/{recipient}/seal.tmp.mailbox/self/{sender}/seal.tmp.request/self`
 
@@ -165,7 +165,7 @@ The cabinet is where you store copies of messages you've seen. Only you can acce
 | --- | --- | --- |
 | `seal.tmp.archive` | TID | A received message incl. attachments |
 | `seal.tmp.conversation` | Conversation ID | Membership log, read position, settings | 
-| `seal.tmp.contact` | The contact's DID | Which app added or blocked the person |
+| `seal.tmp.contact` | The contact's DID | Which client added or blocked the person |
 
 The cabinet and mailbox must be kept in sync with each other, based on the contact list stored in the cabinet. It dictates the access list of the mailbox and should be the source of truth.
 
@@ -327,17 +327,17 @@ Let's take a look at how this actually works in practice!
 
 For a user to be able to use the SEAL core, they need to own a mailbox and a cabinet space. Any client wanting to offer SEAL DMs should check whether the user already has these spaces, and create them if they don't exist.
 
-Next, the app should add relevant contacts for the user.
+Next, the client should add relevant contacts for the user.
 
 #### Adding contacts
 
-The source of contacts is arbitrary. Since contacts can be anything, each app should add its own contacts upon setup. 
+The source of contacts is arbitrary. Since contacts can be anything, each client should add its own contacts upon setup. 
 
 Contacts are added by 1) adding them to the list of senders with write access to this user's mailbox, and 2) by writing a `seal.tmp.contact` record to the cabinet.
 
-During setup, if a user has existing chats with people blocked on this app, a new SEAL client must not block those people automatically during setup. The best way to check for this is by reviewing whether the blocked user is in the contacts list.
+During setup, if a user has existing chats with people blocked on this client, a new SEAL client must not block those people automatically during setup. The best way to check for this is by reviewing whether the blocked user is in the contacts list.
 
-The app should keep this contact list in sync with its own.
+The client should keep this contact list in sync with its own.
 
 A client must not remove non-contacts (blocked or otherwise) from a conversations' allow list, since this is required for group conversations. If a sender is blocked, the client should collapse and/or the messages for the recipient.
 
@@ -365,7 +365,7 @@ To receive messages, you have to poll your mailbox for bell rings. Once a bell h
 
 #### Blocking someone else
 
-Blocking someone removes their write access to your mailbox and their read access to your outbox for the 1:1 conversation you were potentially having. The block is stored in your cabinet and applies in every SEAL-compatible app.
+Blocking someone removes their write access to your mailbox and their read access to your outbox for the 1:1 conversation you were potentially having. The block is stored in your cabinet and applies in every SEAL-compatible client.
 
 If a sender is blocked but still in a 1:n conversation with the recipient, the client should collapse and/or the messages for the recipient.
 
@@ -400,7 +400,7 @@ A new bundle is created when:
 
 - The current bundle is full (for example, 100 messages)
 - No new messages have arrived for 10 minutes
-- The app has been closed or moved to the background (only possible if the system allows it)
+- The client has been closed or moved to the background (only possible if the system allows it)
 
 If a sender deletes their account before a message is bundled, the message remains only on devices that already downloaded it. If two devices archive the same message, clients must deduplicate.
 
@@ -416,34 +416,189 @@ The solution for this are additional sidecar services and extensions of the lexi
 
 I'll be proposing two extensions, one of each type. My hope is that many more extensions will pop up if people start adopting SEAL. iroh, perhaps?
 
----
-
-Would you look at that, you've found the end of my well-written bits. Congratulations. Check back when I inevitably DM you about it.
-
----
-
 ### The Relay Extension
 
-- Push notifs
-- Live core
-- anything else your app needs
-- run per-app
-- sends signals via WebSockets and push notifications
+SEAL core is missing some fundamental parts of the messaging experience: push notifications and live signals. SEAL relays handle both!
+
+They store no messages, and without one, or when it fails, messages still arrive through the mailbox system from core.
+
+Relays are chosen per-person. Since push tokens belong to a client's publisher, each client will normally run its own relay.
+
+#### Setup
+
+When a user's device registers with a relay, it receives a push token from the relay. Next, the relay creates an opaque address (`relay.example.com/a/kJHuierjki23oAhdisalYd`) for each of their contacts, then gives them to the device.
+
+The user's device then shares each address with the matching contact (encrypted when encryption is used). Starting from there, other users can use that address to contact you via your Relay!
+
+Each client that you use gets its own record with a random key. Senders must notify every address. The relay also creates an address for your own devices, which your client must keep in the Cabinet. Your client must cancel a contact's address when you block or remove them.
+
+#### Push Notifications
+
+A relay has two modes of operation. It can either relay the contents of a message or just inform the device about a new message. In either case, the relay sees the contents (or the encrypted content when using the encryption extension).
+
+Users in either mode (un-/encrypted) must be able to choose what their relay sends them, to avoid potential leaks to third parties such as Google and Apple. A sender can opt out of the body being sent by simply omitting it.
+
+The delivery of these notifications is up to the relay. It may deliver notifications via any way it sees fit, for example using APNS or UnifiedPush.
+
+#### Live Signals
+
+Besides push notifications, the relay is also able to provide real-time functionality to clients. The relay uses this to prevent the polling that clients have to rely on when using SEAL core.
+
+Live signals are sent to open connections only. For this, a client would notify the recipient's relay about what it is doing. If that relay has an open connection with the recipient (usually via a WebSocket, though other methods are allowed), it forwards the event, and vice versa.
+
+| Event | Sent when |
+| --- | --- |
+| `recordCreated` | A message record is written |
+| `recordDeleted` | A message record is removed from an outbox |
+| `outboxCreated` | A member starts a new outbox for a conversation |
+| `inviteCreated` | Someone is invited to a group |
+| `typing` | Someone is typing |
+| `read` | Someone has read up to a message |
+
+In encrypted conversations, the event is encrypted, so the relay can't see its type or the conversation. 
+
+An event is only a hint, meaning your device still reads the new record from the senders' PDS before it changes the conversation, so a false event can't add or remove anything.
+
+- **Typing:** The device repeats the event every 3 seconds. The other side hides the indicator when a message arrives, or 5 seconds after the last event. Someone who turns off typing or the relay neither sends nor sees it.
+- **Read receipts:** `read` replaces the outbox record. Clients that don't use read receipts send it only to the user's own devices.
+- **Own devices:** A device sends the same events to the user's own address, so other devices see sent messages and read positions immediately.
 
 ### The Encryption Extension
 
-- Explanation
-- Threat model
-- Additions to existing spaces & structure
-- Keys
-- Adding/removing devices
-- Weekly rotation
+Here's the big one. The encryption extension encrypts a conversation end-to-end.
+
+Encrypted Messages use a separate mode with separate record types. An (intended) side effect of this is that a conversation **cannot change its mode**. Having said that, it's possible to ["move" a conversation to encryption](#move-to-encryption).
+
+If a user holds a [manifest](#additional-requirements), clients should start conversations in encryption mode by default. Additionally, if a manifest can't be read, the client must surface this before switching to unencrypted conversations. Clients should also clearly distinguish between encrypted and unencrypted conversations.
+
+For group conversations to work with encryption, each member must hold a manifest.
+
+#### Threat model
+
+*The below lists are probably non-exhaustive!*
+
+SEAL's main goal isn't to hide metadata information from third parties. As established in the goals and non-goals, there are apps and protocols better suited for this. As such, the following things are encrypted:
+
+- Text, attachments, reactions, edits, receipts, group names (readable only by members)
+- Message type
+- Attachments
+- Group membership (logs)
+- Message size (padded to fixed steps)
+
+Even though these assets are encrypted, it has to be noted that the following pieces of information are exposed to the PDS:
+
+- The number and padded size of the encrypted attachments
+- The recipients of messages
+- Message timings
+- The access lists of its own users' outboxes
+- The padded message sizes
+
+Below is a list of attackers and potential attack vectors
+
+| Attacker | What they can do |
+|---|---|
+| Passive network observer | See connections to PDSes and the relay, protected by TLS |
+| Active network attacker | Block traffic. Changing it requires breaking TLS, and message authentication still applies. |
+| Malicious PDS | See metadata, delay or drop messages, attempt a fake identity at first contact |
+| Malicious relay | See the relay metadata, drop or delay events and notifications, which delays messages until the next mailbox check |
+| Malicious group member | Leak what they can read, without cryptographic proof of who wrote it. They can't write as someone else to other members. |
+| Compromised device | Read all history and new messages until revoked |
+| Future quantum computer | Can't read recorded messages. It could impersonate people, because sender authentication and manifest signatures aren't quantum-resistant. |
+
+A few more notes:
+
+- Forward secrecy, as established, is a non-goal, and is not provided. 
+- It is possible to recover after a key theft using the weekly rotation described below, if the attacker only copied the keys once and has lost access since.
+- Sender authentication is facilitated through a tag only visible to the recipient
+- Deniability exists for message content, with the caveat that a PDS can confirm which ciphertext one of its accounts stored
+
+> Would you look at that, you've found the end of my well-written bits. Congratulations. Check back when I inevitably DM you about it.
+
+#### Additional Requirements
+
+The encryption extension adds an extra space and more record types to SEAL.
+
+##### Keys
+
+The following keys are used with the encryption extension:
+
+| Key | Purpose | Private key location |
+|---|---|---|
+| Identity key | Signs the manifest | [Vault](#the-vault) |
+| User key | Opens sender keys and the archive | Every device, and the vault |
+| Sender key | Encrypts one device's messages in one conversation | The sending device, and wrapped for all members in the outbox |
+| Device keys | Authenticate messages, sign key rotations, and receive new user keys | One device |
+
+- TODO: When which key is generated
+
+
+##### The Vault
+
+The vault is a special record that contains the identity key and every user key. 
+
+It can be unlocked using various methods, all of which wrap the vault key. The generated recovery key must always be one of them. [Passkeys](#passkeys) can also be used, depending on OS support. It is stored as an encrypted record in the cabinet.
+
+The vault should only be opened from .... ???
+
+##### The Manifest
+
+The manifest is a space with the `memberspace` policy. It is readable only by contacts and group conversation members. It's URI is `at:space/{owner}/seal.tmp.manifest/self`.
+
+It holds the following records:
+
+| Collection | Record key | Contents |
+| --- | --- | --- |
+| `seal.tmp.identity` | `self` | TODO |
+| `seal.tmp.userKey` | TID | TODO | 
+
+##### Additional Mailbox records
+
+- seal.tmp.sealedInvite
+
+##### Additional Outbox Records
+
+- seal.tmp.senderKey
+- seal.tmp.sealedMessage
+
+##### Additional Cabinet Records
+
+- seal.tmp.vault
+- seal.tmp.deviceKey
+- seal.tmp.keyCopy
+- seal.tmp.enrollment
+- seal.tmp.sealedArchive
+- seal.tmp.sealedConversation
+
+#### Adding & Removing Devices
+
+- How's it works
 - Inactive devices
-- Passkey
-- Encrypted message format
+
+#### Weekly Rotation
+
+- How and why
+
+#### Passkeys
+
+- How, why, where
+
+#### Message format
+
+- Sender keys
+- Encrypted body
+- Cipher suites
 - Sender auth
-- Leak/Malware recovery
+
+#### Recovery
+
+- Leaks
+- Malware
+- Other BS
 - Identity reset
+
+#### Move to Encryption
+
+- why, how, ux
 
 ## Profiles
 
@@ -466,3 +621,5 @@ Would you look at that, you've found the end of my well-written bits. Congratula
 - Delivery and deletion
 - Apps and platforms
 - Groups
+- Message ordering
+- Multiple relays?
