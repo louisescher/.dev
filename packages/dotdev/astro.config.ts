@@ -7,6 +7,7 @@ import expressiveCode from "astro-expressive-code";
 import spectre from "./package/src";
 import { embeds } from "./src/util/markdown/embeds";
 import { mentions } from "./src/util/markdown/mentions";
+import mlf from "./src/util/shiki/mlf.tmLanguage.json";
 
 // https://astro.build/config
 export default defineConfig({
@@ -35,6 +36,9 @@ export default defineConfig({
 	integrations: [
 		expressiveCode({
 			themes: ["github-dark", "github-dark"],
+			shiki: {
+				langs: [mlf],
+			},
 		}),
 		mdx(),
 		sitemap(),
