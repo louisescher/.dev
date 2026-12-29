@@ -82,21 +82,21 @@ Since SEAL is only a proposal, I'll be using `seal.tmp.*` for the fake NSIDs.
 
 When using the SEAL core, each user's PDS holds the following spaces under their identity:
 
-1. A [**mailbox**](#the-mailbox), with policy `memberspace`
+1. A [**inbox**](#the-inbox), with policy `memberspace`
 2. A [**cabinet**](#the-cabinet), with policy `personalspace`
 3. Multiple [**outboxes**](#outboxes), one per [conversation](#conversations), with policy `memberspace`
 
-#### The Mailbox
+#### The Inbox
 
-**Space**: `at:space/{owner}/seal.tmp.mailbox/self`
+**Space**: `at:space/{owner}/seal.tmp.inbox/self`
 
-The mailbox is where you receive notifications about new messages. We're stealing a bit from the ideas behind Atmosphere Groups here: this space has a list of members that can write to it, while being unable to read from the space: your [contacts](#contacts)!
+The inbox is where you receive notifications about new messages. We're stealing a bit from the ideas behind Atmosphere Groups here: this space has a list of members that can write to it, while being unable to read from the space: your [contacts](#contacts)!
 
 The access list is derived from the [cabinet](#the-cabinet). Clients must keep it in sync.
 
 As the owner of the space, you can read any of the messages without an issue. Remember that spaces are purely logical, and that the actual write happens on their PDS.
 
-The mailbox holds three types of records:
+The inbox holds three types of records:
 
 | Collection | Record key | Writers | Contents |
 | --- | --- | --- | --- |
@@ -104,9 +104,9 @@ The mailbox holds three types of records:
 | `seal.tmp.invite` | TID | Invitee | Conversation ID, membership log |
 | `seal.tmp.bell` | Outbox key | Sender | record key of the newest message |
 
-By default, `request` entries are blocked due to the default contact-only policy. Opening up the space for public writes allows for anyone to create a `request` entry in the recipient's mailbox, which clients should surface.
+By default, `request` entries are blocked due to the default contact-only policy. Opening up the space for public writes allows for anyone to create a `request` entry in the recipient's inbox, which clients should surface.
 
-**URI**: `at:space/{recipient}/seal.tmp.mailbox/self/{sender}/seal.tmp.request/self`
+**URI**: `at:space/{recipient}/seal.tmp.inbox/self/{sender}/seal.tmp.request/self`
 
 **Shape**:
 
@@ -122,9 +122,9 @@ Invitations are used to notify users when they have been invited to a conversati
 
 When adding contacts to a conversation, a user first writes the invitation to the membership log. This can get picked up by other clients, to allow the new user to ring their bells.
 
-Next, the invite gets written to the mailbox. Once accepted, the recipient's client allows other members from that conversation to ring their bell. A new outbox is created for this conversation with those members on the member list, an acceptance record is written in the outbox, and everyone's bell is rung.
+Next, the invite gets written to the inbox. Once accepted, the recipient's client allows other members from that conversation to ring their bell. A new outbox is created for this conversation with those members on the member list, an acceptance record is written in the outbox, and everyone's bell is rung.
 
-**URI**: `at:space/{recipient}/seal.tmp.mailbox/self/{sender}/seal.tmp.invite/{tid}`
+**URI**: `at:space/{recipient}/seal.tmp.inbox/self/{sender}/seal.tmp.invite/{tid}`
 
 **Shape**:
 ```mlf
@@ -143,7 +143,7 @@ Bells are records stored at the outboxes' record key that get overwritten whenev
 
 **URI**:
 
-`at:space/{recipient}/seal.tmp.mailbox/self/{sender}/seal.tmp.bell/{outbox}`
+`at:space/{recipient}/seal.tmp.inbox/self/{sender}/seal.tmp.bell/{outbox}`
 
 **Shape**:
 ```mlf
@@ -167,7 +167,7 @@ The cabinet is where you store copies of messages you've seen. Only you can acce
 | `seal.tmp.conversation` | Conversation ID | Membership log, read position, settings | 
 | `seal.tmp.contact` | The contact's DID | Which client added or blocked the person |
 
-The cabinet and mailbox must be kept in sync with each other, based on the contact list stored in the cabinet. It dictates the access list of the mailbox and should be the source of truth.
+The cabinet and inbox must be kept in sync with each other, based on the contact list stored in the cabinet. It dictates the access list of the inbox and should be the source of truth.
 
 #### Outboxes
 
@@ -325,7 +325,7 @@ Let's take a look at how this actually works in practice!
 
 #### Setup
 
-For a user to be able to use the SEAL core, they need to own a mailbox and a cabinet space. Any client wanting to offer SEAL DMs should check whether the user already has these spaces, and create them if they don't exist.
+For a user to be able to use the SEAL core, they need to own a inbox and a cabinet space. Any client wanting to offer SEAL DMs should check whether the user already has these spaces, and create them if they don't exist.
 
 Next, the client should add relevant contacts for the user.
 
@@ -333,7 +333,7 @@ Next, the client should add relevant contacts for the user.
 
 The source of contacts is arbitrary. Since contacts can be anything, each client should add its own contacts upon setup. 
 
-Contacts are added by 1) adding them to the list of senders with write access to this user's mailbox, and 2) by writing a `seal.tmp.contact` record to the cabinet.
+Contacts are added by 1) adding them to the list of senders with write access to this user's inbox, and 2) by writing a `seal.tmp.contact` record to the cabinet.
 
 During setup, if a user has existing chats with people blocked on this client, a new SEAL client must not block those people automatically during setup. The best way to check for this is by reviewing whether the blocked user is in the contacts list.
 
@@ -343,11 +343,11 @@ A client must not remove non-contacts (blocked or otherwise) from a conversation
 
 #### Initiating a conversation
 
-This chapter assumes that we don't use a contact list to limit who can message us, and instead have made our mailbox space public to anyone.
+This chapter assumes that we don't use a contact list to limit who can message us, and instead have made our inbox space public to anyone.
 
-When first initiating a conversation, other users and clients are expected to write a `seal.tmp.request` record to our mailbox. This indicates that they would like to be added to our contacts, and would like to message us. Clients can surface this as a request to the user, with the option to block the user or allow the request. 
+When first initiating a conversation, other users and clients are expected to write a `seal.tmp.request` record to our inbox. This indicates that they would like to be added to our contacts, and would like to message us. Clients can surface this as a request to the user, with the option to block the user or allow the request. 
 
-Clients must ignore bells placed in the mailbox by non-contacts when in public mode, unless they originate from conversations the user is already part of.
+Clients must ignore bells placed in the inbox by non-contacts when in public mode, unless they originate from conversations the user is already part of.
 
 #### Outbox creation
 
@@ -361,11 +361,11 @@ Sending a message is now as simple as creating a record on your PDS, inside of t
 
 Editing this message requires posting an update record, deleting one a deletion record. Reactions, read receipts, etc. are also their own records. See the content definitions under [outboxes](#outboxes) for more.
 
-To receive messages, you have to poll your mailbox for bell rings. Once a bell has rung, request the relevant outbox from that user's PDS and fetch the newest message(s).
+To receive messages, you have to poll your inbox for bell rings. Once a bell has rung, request the relevant outbox from that user's PDS and fetch the newest message(s).
 
 #### Blocking someone else
 
-Blocking someone removes their write access to your mailbox and their read access to your outbox for the 1:1 conversation you were potentially having. The block is stored in your cabinet and applies in every SEAL-compatible client.
+Blocking someone removes their write access to your inbox and their read access to your outbox for the 1:1 conversation you were potentially having. The block is stored in your cabinet and applies in every SEAL-compatible client.
 
 If a sender is blocked but still in a 1:n conversation with the recipient, the client should collapse and/or the messages for the recipient.
 
@@ -374,7 +374,7 @@ If a sender is blocked but still in a 1:n conversation with the recipient, the c
 Let's assume you've got a group conversation with a few close friends. Adding a new person to the conversation means:
 
 1. Adding an invitation notice to the membership log
-2. Creating an invite in the new person's mailbox
+2. Creating an invite in the new person's inbox
 
 Once the clients already in the group conversation see the invitation notice, they allow the new person to ring their bells. The new person's client sees the invitation and allows them to accept or decline.
 
@@ -388,7 +388,7 @@ After joining, the new person should confirm that the membership log they got wi
 
 Anyone can leave a group conversation, but only the owner of a group conversation can force-remove members. Essentially, they're the same mechanism: a removal hint is sent to all members, which then remove the relevant member from that conversation.
 
-The removal entry also goes to the removed person. Their client should close the conversation, drop later messages, and withdraw mailbox access from members who are not contacts.
+The removal entry also goes to the removed person. Their client should close the conversation, drop later messages, and withdraw inbox access from members who are not contacts.
 
 In cases where an addition and a removal happen at the same time, the removal always wins.
 
@@ -420,7 +420,7 @@ I'll be proposing two extensions, one of each type. My hope is that many more ex
 
 SEAL core is missing some fundamental parts of the messaging experience: push notifications and live signals. SEAL relays handle both!
 
-They store no messages, and without one, or when it fails, messages still arrive through the mailbox system from core.
+They store no messages, and without one, or when it fails, messages still arrive through the inbox system from core.
 
 Relays are chosen per-person. Since push tokens belong to a client's publisher, each client will normally run its own relay.
 
@@ -500,7 +500,7 @@ Below is a list of attackers and potential attack vectors
 | Passive network observer | See connections to PDSes and the relay, protected by TLS |
 | Active network attacker | Block traffic. Changing it requires breaking TLS, and message authentication still applies. |
 | Malicious PDS | See metadata, delay or drop messages, attempt a fake identity at first contact |
-| Malicious relay | See the relay metadata, drop or delay events and notifications, which delays messages until the next mailbox check |
+| Malicious relay | See the relay metadata, drop or delay events and notifications, which delays messages until the next inbox check |
 | Malicious group member | Leak what they can read, without cryptographic proof of who wrote it. They can't write as someone else to other members. |
 | Compromised device | Read all history and new messages until revoked |
 | Future quantum computer | Can't read recorded messages. It could impersonate people, because sender authentication and manifest signatures aren't quantum-resistant. |
@@ -551,7 +551,7 @@ It holds the following records:
 | `seal.tmp.identity` | `self` | TODO |
 | `seal.tmp.userKey` | TID | TODO | 
 
-##### Additional Mailbox records
+##### Additional Inbox records
 
 - seal.tmp.sealedInvite
 
