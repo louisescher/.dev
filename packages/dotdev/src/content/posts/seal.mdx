@@ -1,0 +1,467 @@
+---
+title: SEAL
+createdAt: 2026-12-29
+description: What if we had encrypted DMs on the AT Protocol? Let's talk about it.
+atUri: "tmp"
+tags:
+  - AT Protocol
+  - manifesto
+draft: false
+image: ../assets/posts/seal/og.jpg
+---
+
+*Heads-up: this post assumes general familiarity with the AT Protocol, ATproto spaces, and [Colibri](https://colibri.social), my current side project. Image is by <a href="https://pixabay.com/users/suju-foto-165106/?utm_source=link-attribution&utm_medium=referral&utm_campaign=image&utm_content=2469335">Susanne Jutzeler</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=image&utm_content=2469335">Pixabay</a>*.
+
+One of the few "holy grails" for [Colibri](https://colibri.social), besides message search, are direct messages (DMs). You wouldn't believe the number of times we've been asked whether DMs actually exist.
+
+A lot of people just intuitively believe that they can use DMs because our app's layout is so similar to Discord! Which, to be fair, is what it's meant to be able to do. It's even meant to look like that. Essentially, it's a placeholder.
+
+... so where are those DMs?
+
+## Oh god here we go
+
+DMs are a bit more nuanced than just "send Person X a message". How do we send them? Who can message whom? Who can also read those messages besides the two of you?
+
+I'm pretty sure a few of you, after reading the above (or just in general), expect direct messages to be end-to-end encrypted (E2EE). In fact, I'm one of those people! I'm a big fan of E2EE as well.
+
+So let's get down to business. Any good system has certain design constraints, usually ones that you set yourself. People who don't like what they're doing will call these annoying, I like to call them a challenge. No fun without some roadblocks!
+
+Here's what I want out of E2EE DMs for Colibri:
+
+1. Messages work across a user's devices, with full history on new ones
+2. The PDS operator can't read messages or private keys
+3. No service besides the PDSes has to be involved (though can be included for additional functionality)
+4. Any ATproto client can implement the design, while keeping interop
+
+Non-goals:
+
+- Hiding who talks to whom from the PDS operator. Mainly because this is impossible to facilitate with spaces and on-protocol storage.
+- Resisting traffic analysis (though it should pad message sizes). There's other apps that can do this better, plus we're constrained by the operator being able to see writes anyway.
+- Large groups (more than ~10)
+- Voice & Video, that's a different can of worms
+- Disappearing messages, again due to protocol limitations
+- Server-side search
+- Forward secrecy, new devices should see the history
+
+Last but not least, we need a name so we can talk about this easily. I present to you:
+
+**SEAL** (**S**pace-**E**ncapsulated **A**Tproto **L**etters)
+
+## SEAL Core Specification
+
+You might be wondering why I used "Encapsulated" instead of "Encrypted" for the Acronym. Turns out: this idea works even for unencrypted messages!
+
+The SEAL core specification is meant to provide a basic set of instructions for clients to communicate via group chats. Encryption is entirely optional.
+
+### Terminology
+
+Throughout this article, I'll be using various terminology to describe groups of people, certain actions, and more. Any relevant terms required to understand the specification are listed here!
+
+Also, not quite terminology-related, but I'll be using [MLF](https://mlf.lol) for lexicon schemas.
+
+#### Contacts
+
+Your contacts refer to the set of ATproto identities allowed to message you. Contacts can come from different and even multiple sources, for example:
+
+- Your friends on Colibri
+- Your Bluesky Mutuals
+- Members of a Tangled organization you're part of
+
+Any app supporting SEAL can write a record to indicate that this person is allowed to message you to your [cabinet](#the-cabinet). You can read more about how contacts are meant to be interpreted in [TODO]().
+
+#### Clients
+
+A client is any SEAL-compatible app.
+
+#### Namespaces
+
+Since SEAL is only a proposal, I'll be using `seal.tmp.*` for the fake NSIDs.
+
+### Data Storage
+
+When using the SEAL core, each user's PDS holds the following spaces under their identity:
+
+1. A [**mailbox**](#the-mailbox), with policy `memberspace`
+2. A [**cabinet**](#the-cabinet), with policy `personalspace`
+3. Multiple [**outboxes**](#outboxes), one per [conversation](#conversations), with policy `memberspace`
+
+#### The Mailbox
+
+**Space**: `at:space/{owner}/seal.tmp.mailbox/self`
+
+The mailbox is where you receive notifications about new messages. We're stealing a bit from the ideas behind Atmosphere Groups here: this space has a list of members that can write to it, while being unable to read from the space: your [contacts](#contacts)!
+
+The access list is derived from the [cabinet](#the-cabinet). Clients must keep it in sync.
+
+As the owner of the space, you can read any of the messages without an issue. Remember that spaces are purely logical, and that the actual write happens on their PDS.
+
+The mailbox holds three types of records:
+
+| Collection | Record key | Writers | Contents |
+| --- | --- | --- | --- |
+| `seal.tmp.request` | `self` | Non-contact sender | Creation time |
+| `seal.tmp.invite` | TID | Invitee | Conversation ID, membership log |
+| `seal.tmp.bell` | Outbox key | Sender | record key of the newest message |
+
+By default, `request` entries are blocked due to the default contact-only policy. Opening up the space for public writes allows for anyone to create a `request` entry in the recipient's mailbox, which apps should surface.
+
+**URI**: `at:space/{recipient}/seal.tmp.mailbox/self/{sender}/seal.tmp.request/self`
+
+**Shape**:
+
+```mlf
+@key("literal:self")
+record request {
+    version!: integer,
+    createdAt!: Datetime,
+}
+```
+
+Invitations are used to notify users when they have been invited to a conversation. Invitations by non-contacts are refused by default, unless in public mode.
+
+When adding contacts to a conversation, a user first writes the invitation to the membership log. This can get picked up by other clients, to allow the new user to ring their bells.
+
+Next, the invite gets written to the mailbox. Once accepted, the recipient's client allows other members from that conversation to ring their bell. A new outbox is created for this conversation with those members on the member list, an acceptance record is written in the outbox, and everyone's bell is rung.
+
+**URI**: `at:space/{recipient}/seal.tmp.mailbox/self/{sender}/seal.tmp.invite/{tid}`
+
+**Shape**:
+```mlf
+use seal.tmp.message.logEntry;
+
+record invite {
+    version!: integer,
+    conversation!: string,
+    log!: logEntry[],
+}
+```
+
+As soon as those clients notice the bell ring, they start a new outbox with the new user in the member list.
+
+Bells are records stored at the outboxes' record key that get overwritten whenever an event has happened. They point to the record key of the newest message in that outbox:
+
+**URI**:
+
+`at:space/{recipient}/seal.tmp.mailbox/self/{sender}/seal.tmp.bell/{outbox}`
+
+**Shape**:
+```mlf
+// Key is the outboxes' record key
+@key("any")
+record bell {
+    version!: integer,
+    latest!: Tid,
+}
+```
+
+In this example, `k7f2q9x4m1` (from the URI) is the record key of the sender's outbox, while `3mabc2defgh2x` is the record key of the latest message there.
+
+#### The Cabinet
+
+The cabinet is where you store copies of messages you've seen. Only you can access your own cabinet. It holds the following records:
+
+| Collection | Record key | Contents |
+| --- | --- | --- |
+| `seal.tmp.archive` | TID | A received message incl. attachments |
+| `seal.tmp.conversation` | Conversation ID | Membership log, read position, settings | 
+| `seal.tmp.contact` | The contact's DID | Which app added or blocked the person |
+
+The cabinet and mailbox must be kept in sync with each other, based on the contact list stored in the cabinet. It dictates the access list of the mailbox and should be the source of truth.
+
+#### Outboxes
+
+Outboxes are where messages are written to. Each user holds an outbox per conversation. It holds only messages (`seal.tmp.message`, TID keys). When sending a message, the user first creates the record in their outbox, then notifies all participants of the conversation using bell records.
+
+**URI**: `
+at:space/{sender}/seal.tmp.outbox/{outbox}/{sender}/seal.tmp.message/{message}`
+
+**Schema**:
+
+```mlf
+record message {
+    version!: integer,
+    conversation!: string,
+    logHash!: bytes,
+    previous!: previousMessage[],
+    content!: text | edit | reaction | deletion | readReceipt
+        | groupCreated | memberInvited | memberAccepted | memberRemoved
+        | memberLeft | ownerTransferred | logConfirmation,
+    attachments: blob[],
+}
+```
+
+For the exact definitions of the content, see the details below:
+
+<details>
+
+<summary>Content definitions</summary>
+
+
+```mlf
+def type messageRef = {
+    author!: Did,
+    key!: Tid,
+};
+
+def type previousMessage = {
+    author!: Did,
+    key!: Tid,
+    hash!: bytes,
+};
+
+def type logEntry = {
+    author!: Did,
+    key!: Tid,
+    content!: groupCreated | memberInvited | memberAccepted | memberRemoved
+        | memberLeft | ownerTransferred,
+};
+
+def type text = {
+    text!: string constrained { maxLength: 2048 },
+    facets: (_)[],
+    replyTo: messageRef,
+    attachments: attachment[] constrained { maxLength: 10 },
+    forward: forward,
+    suppressedEmbeds: Uri[],
+};
+
+def type attachment = {
+    blobIndex!: integer constrained { minimum: 0 },
+    name: string constrained { maxLength: 256 },
+    width: integer constrained { minimum: 1 },
+    height: integer constrained { minimum: 1 },
+    spoiler: boolean,
+    alt: string constrained { maxLength: 20000, maxGraphemes: 2000 },
+    encryption: attachmentEncryption,
+};
+
+def type attachmentEncryption = {
+    key!: bytes,
+    mimeType!: string,
+    size!: integer,
+};
+
+def type forward = {
+    source: forwardSource,
+    createdAt!: Datetime,
+    text!: string constrained { maxLength: 2048 },
+    facets: facet[],
+    attachments: attachment[] constrained { maxLength: 10 },
+};
+
+def type forwardSource = {
+    space!: string,
+    author!: Did,
+    key!: string,
+};
+
+def type edit = {
+    target!: messageRef,
+    text!: string constrained { maxLength: 2048 },
+    facets: facet[],
+    suppressedEmbeds: Uri[],
+};
+
+def type reaction = {
+    target!: messageRef,
+    emoji!: string constrained { maxLength: 64 },
+    custom: _,
+};
+
+def type deletion = {
+    target!: messageRef,
+};
+
+def type readReceipt = {
+    target!: messageRef,
+};
+
+def type groupCreated = {
+    owner!: Did,
+    mode!: string constrained { enum: ["unencrypted", "encrypted"] },
+    name: string,
+    random!: bytes,
+};
+
+def type memberInvited = {
+    member!: Did,
+};
+
+def type memberAccepted = {
+    invite!: messageRef,
+};
+
+def type memberRemoved = {
+    member!: Did,
+};
+
+def type memberLeft = {};
+
+def type ownerTransferred = {
+    owner!: Did,
+};
+
+def type logConfirmation = {
+    logHash!: bytes,
+};
+```
+
+</details>
+
+This does not define the facets in use. Hypothetically, we could establish a base set of facets based on Colibri! But that's for another time.
+
+### Conversations
+
+A conversation is a chat between at least two and at max. 10 people.
+
+Each 1:1 conversation is identifiable via a deterministic ID derived from the participant's DIDs. This helps avoid problems when two users start a conversation with the same two people at the same time. For larger conversations, a hash of the entry that created the conversation is used.
+
+Messages are written once, to the outbox of the user, after which the bell of every recipient is rung once by updating the bell record. The bell ringing is the main reason for the 10 people limit, linear scaling and all.
+
+### User Flows
+
+Let's take a look at how this actually works in practice!
+
+#### Setup
+
+For a user to be able to use the SEAL core, they need to own a mailbox and a cabinet space. Any client wanting to offer SEAL DMs should check whether the user already has these spaces, and create them if they don't exist.
+
+Next, the app should add relevant contacts for the user.
+
+#### Adding contacts
+
+The source of contacts is arbitrary. Since contacts can be anything, each app should add its own contacts upon setup. 
+
+Contacts are added by 1) adding them to the list of senders with write access to this user's mailbox, and 2) by writing a `seal.tmp.contact` record to the cabinet.
+
+During setup, if a user has existing chats with people blocked on this app, a new SEAL client must not block those people automatically during setup. The best way to check for this is by reviewing whether the blocked user is in the contacts list.
+
+The app should keep this contact list in sync with its own.
+
+A client must not remove non-contacts (blocked or otherwise) from a conversations' allow list, since this is required for group conversations. If a sender is blocked, the client should collapse and/or the messages for the recipient.
+
+#### Initiating a conversation
+
+This chapter assumes that we don't use a contact list to limit who can message us, and instead have made our mailbox space public to anyone.
+
+When first initiating a conversation, other users and clients are expected to write a `seal.tmp.request` record to our mailbox. This indicates that they would like to be added to our contacts, and would like to message us. Clients can surface this as a request to the user, with the option to block the user or allow the request. 
+
+Clients must ignore bells placed in the mailbox by non-contacts when in public mode, unless they originate from conversations the user is already part of.
+
+#### Outbox creation
+
+Once part of a conversation, you need to create an outbox that every member of said conversation has read access to!
+
+Outboxes are re-created every time someone else joins the conversation. Otherwise, new users would be able to see old conversations in the group conversation. Even worse, since every user would need to update their own inbox, the history would appear slowly and would require everyone to log on just for the new user to see the messages.
+
+#### Messaging
+
+Sending a message is now as simple as creating a record on your PDS, inside of the outbox space tied to the conversation, then updating the bells of all recipients. 
+
+Editing this message requires posting an update record, deleting one a deletion record. Reactions, read receipts, etc. are also their own records. See the content definitions under [outboxes](#outboxes) for more.
+
+To receive messages, you have to poll your mailbox for bell rings. Once a bell has rung, request the relevant outbox from that user's PDS and fetch the newest message(s).
+
+#### Blocking someone else
+
+Blocking someone removes their write access to your mailbox and their read access to your outbox for the 1:1 conversation you were potentially having. The block is stored in your cabinet and applies in every SEAL-compatible app.
+
+If a sender is blocked but still in a 1:n conversation with the recipient, the client should collapse and/or the messages for the recipient.
+
+#### Inviting to a conversation
+
+Let's assume you've got a group conversation with a few close friends. Adding a new person to the conversation means:
+
+1. Adding an invitation notice to the membership log
+2. Creating an invite in the new person's mailbox
+
+Once the clients already in the group conversation see the invitation notice, they allow the new person to ring their bells. The new person's client sees the invitation and allows them to accept or decline.
+
+Once accepted, the new person allows the members to ring their bell, then creates a new outbox with them on the list, writes an acceptance record there, then rings everyone's bell.
+
+Once the other clients notice this update, they each start a new outbox that includes the new person.
+
+After joining, the new person should confirm that the membership log they got with their invite was correct. Each existing member automatically sends the new member the hash of their own logs when they next come online. If a mismatch is detected, the client should show a warning.
+
+#### Removing / being removed from a conversation
+
+Anyone can leave a group conversation, but only the owner of a group conversation can force-remove members. Essentially, they're the same mechanism: a removal hint is sent to all members, which then remove the relevant member from that conversation.
+
+The removal entry also goes to the removed person. Their client should close the conversation, drop later messages, and withdraw mailbox access from members who are not contacts.
+
+In cases where an addition and a removal happen at the same time, the removal always wins.
+
+#### Archiving / retaining conversations
+
+Recipients keep a copy of received messages in their Cabinet. To save writes, the client bundles many messages into one archive record. Sent messages stay in the outbox and aren't archived.
+
+A new bundle is created when:
+
+- The current bundle is full (for example, 100 messages)
+- No new messages have arrived for 10 minutes
+- The app has been closed or moved to the background (only possible if the system allows it)
+
+If a sender deletes their account before a message is bundled, the message remains only on devices that already downloaded it. If two devices archive the same message, clients must deduplicate.
+
+The archive stores one copy per recipient. It also keeps history available when a contact's PDS is offline.
+
+## Extensions
+
+We're out of the woods! That's SEAL core.
+
+Looking at the bigger picture, we've not got DMs that are entirely on-protocol, but we _haven't_ figured out how to get the user experience right. This entire system being based on polling isn't ideal.
+
+The solution for this are additional sidecar services and extensions of the lexicons, which we'll call "Extensions"!
+
+I'll be proposing two extensions, one of each type. My hope is that many more extensions will pop up if people start adopting SEAL. iroh, perhaps?
+
+---
+
+Would you look at that, you've found the end of my well-written bits. Congratulations. Check back when I inevitably DM you about it.
+
+---
+
+### The Relay Extension
+
+- Push notifs
+- Live core
+- anything else your app needs
+- run per-app
+- sends signals via WebSockets and push notifications
+
+### The Encryption Extension
+
+- Explanation
+- Threat model
+- Additions to existing spaces & structure
+- Keys
+- Adding/removing devices
+- Weekly rotation
+- Inactive devices
+- Passkey
+- Encrypted message format
+- Sender auth
+- Leak/Malware recovery
+- Identity reset
+
+## Profiles
+
+- Explainer
+
+### Base Profile
+
+- Core, no extensions
+
+### Colibri Profile
+
+- Both extensions, custom facets, etc.
+
+## Known issues
+
+- Core without encryption
+- Identity
+- Encryption
+- Metadata
+- Delivery and deletion
+- Apps and platforms
+- Groups

@@ -34,6 +34,8 @@ article img {
 
 .toc-card {
 	min-width: 0;
+	max-height: calc(100vh - 8rem);
+	overflow: auto !important;
 }
 
 .toc-card ol {
@@ -65,6 +67,10 @@ article img {
 
 .toc-li[data-depth="4"] {
 	margin-left: 2rem;
+}
+
+.toc-li[data-depth="5"] {
+	margin-left: 3rem;
 }
 
 .no-mt {
