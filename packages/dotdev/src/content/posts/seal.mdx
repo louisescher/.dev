@@ -404,7 +404,7 @@ During setup, if a user has existing chats with people blocked on this client, a
 
 The client should keep this contact list in sync with its own.
 
-A client must not remove non-contacts (blocked or otherwise) from a conversations' allow list, since this is required for group conversations. If a sender is blocked, the client should collapse and/or the messages for the recipient.
+A client must not remove non-contacts (blocked or otherwise) from a conversation's allow list, since this is required for group conversations. If a sender is blocked, the client should collapse and/or hide the messages for the recipient.
 
 #### Initiating a conversation
 
@@ -434,7 +434,7 @@ No server decides the order of messages. Instead, every message lists the hashes
 
 Blocking someone removes their write access to your inbox and their read access to your outbox for the 1:1 conversation you were potentially having. The block is stored in your cabinet and applies in every SEAL-compatible client.
 
-If a sender is blocked but still in a 1:n conversation with the recipient, the client should collapse and/or the messages for the recipient.
+If a sender is blocked but still in a 1:n conversation with the recipient, the client should collapse and/or hide the messages for the recipient.
 
 #### Inviting to a conversation
 
@@ -449,11 +449,11 @@ Once accepted, the new person allows the members to ring their bell, then create
 
 Once the other clients notice this update, they each start a new outbox that includes the new person.
 
-After joining, the new person should confirm that the membership log they got with their invite was correct. Each existing member automatically sends the new member the hash of their own logs when they next come online. If a mismatch is detected, the client should show a warning.
+After joining, the new person should confirm that the membership log they got with their invite was correct. Each existing member automatically sends the new member the hash of their own logs when they next come online. Until the hash of the owner or of more than half of the existing members matches, the client shows the group as unconfirmed and warns before the new person sends a message. If a hash still differs after both sides have exchanged missing entries, the client should show a warning with the names that don't match.
 
 #### Removing / being removed from a conversation
 
-Anyone can leave a group conversation, but only the owner of a group conversation can force-remove members. Essentially, they're the same mechanism: a removal hint is sent to all members, which then remove the relevant member from that conversation.
+Anyone can leave a group conversation, but only the owner of a group conversation can force-remove members. Essentially, they're the same mechanism: a removal entry is sent to all members, whose clients then remove the relevant member from their outbox's access list. The owner can transfer ownership to another member, and has to do so before leaving.
 
 The removal entry also goes to the removed person. Their client should close the conversation, drop later messages, and withdraw inbox access from members who are not contacts.
 
