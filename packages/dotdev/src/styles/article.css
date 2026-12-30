@@ -200,7 +200,7 @@ blockquote p {
 }
 
 table {
-	margin-top: 1rem;
+	width: 100%;
 	text-align: left;
 	border-spacing: 0;
 	border-collapse: collapse;
@@ -221,6 +221,10 @@ table tbody tr {
 
 table tbody tr td {
 	padding: 0.5rem 1.5rem 0.5rem 0;
+}
+
+table code {
+	overflow-wrap: normal;
 }
 
 .footnotes li p {
