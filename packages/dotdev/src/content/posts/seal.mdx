@@ -186,8 +186,9 @@ record message {
     previous!: previousMessage[],
     content!: text | edit | reaction | deletion | readReceipt
         | groupCreated | memberInvited | memberAccepted | memberRemoved
-        | memberLeft | ownerTransferred | logConfirmation,
-    attachments: blob[],
+        | memberLeft | ownerTransferred | logConfirmation
+        | movedToEncrypted,
+    blobs: blob[] constrained { maxLength: 20 },
 }
 ```
 
@@ -214,7 +215,7 @@ def type logEntry = {
     author!: Did,
     key!: Tid,
     content!: groupCreated | memberInvited | memberAccepted | memberRemoved
-        | memberLeft | ownerTransferred,
+        | memberLeft | ownerTransferred | movedToEncrypted,
 };
 
 def type text = {
@@ -246,7 +247,7 @@ def type forward = {
     source: forwardSource,
     createdAt!: Datetime,
     text!: string constrained { maxLength: 2048 },
-    facets: facet[],
+    facets: (_)[],
     attachments: attachment[] constrained { maxLength: 10 },
 };
 
@@ -259,7 +260,7 @@ def type forwardSource = {
 def type edit = {
     target!: messageRef,
     text!: string constrained { maxLength: 2048 },
-    facets: facet[],
+    facets: (_)[],
     suppressedEmbeds: Uri[],
 };
 
@@ -282,7 +283,10 @@ def type groupCreated = {
     mode!: string constrained { enum: ["unencrypted", "encrypted"] },
     name: string,
     random!: bytes,
+    continues: string,
 };
+
+def type movedToEncrypted = {};
 
 def type memberInvited = {
     member!: Did,
