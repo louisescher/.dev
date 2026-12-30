@@ -1,0 +1,22 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"table"> {}
+---
+
+<div class="table-scroll">
+  <table {...Astro.props}><slot /></table>
+</div>
+<style>
+  .table-scroll {
+    margin-top: 1rem;
+    overflow-x: auto;
+    --cover: linear-gradient(#121212, #121212);
+    --edge: linear-gradient(var(--primary), var(--primary));
+    background:
+      var(--cover) left / 4px 100% no-repeat local,
+      var(--cover) right / 4px 100% no-repeat local,
+      var(--edge) left / 4px 100% no-repeat scroll,
+      var(--edge) right / 4px 100% no-repeat scroll;
+  }
+</style>

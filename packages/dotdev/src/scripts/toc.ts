@@ -3,6 +3,10 @@ const headings = document.querySelectorAll<HTMLElement>(
 	"#_top, article h1, article h2, article h3, article h4",
 );
 const tocMap = new Map<Element, HTMLElement>();
+const tocCard = document.querySelector<HTMLElement>(".toc-card");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+let currentLink: HTMLElement | undefined;
 
 // Map TOC links to their corresponding headings
 for (const link of tocLinks) {
@@ -20,6 +24,19 @@ function checkVisibility(el: HTMLElement) {
 	return !(rect.bottom < 0 || rect.top - viewHeight >= 0);
 }
 
+function centerInToc(link: HTMLElement) {
+	if (!tocCard) return;
+
+	const cardRect = tocCard.getBoundingClientRect();
+	const linkRect = link.getBoundingClientRect();
+	const linkTop = linkRect.top - cardRect.top + tocCard.scrollTop;
+
+	tocCard.scrollTo({
+		top: linkTop - (tocCard.clientHeight - linkRect.height) / 2,
+		behavior: reducedMotion.matches ? "auto" : "smooth",
+	});
+}
+
 const observer = new IntersectionObserver(
 	() => {
 		let visible: HTMLElement | null = null;
@@ -35,6 +52,11 @@ const observer = new IntersectionObserver(
 			}
 
 			if (link) link.classList.add("active");
+
+			if (link && link !== currentLink) {
+				currentLink = link;
+				centerInToc(link);
+			}
 
 			if (!visible) {
 				visible = heading;

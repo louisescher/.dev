@@ -12,6 +12,7 @@ import Card from "../../components/Card.astro";
 import Comments from "../../components/Comments.astro";
 import ImageGlow from "../../components/ImageGlow.astro";
 import RSSHint from "../../components/RSSHint.astro";
+import Table from "../../components/Table.astro";
 import Layout from "../../layouts/Layout.astro";
 
 /**
@@ -103,10 +104,10 @@ const { Content, headings } = await render(post);
 					<div class="article-info">
 						<span>{post.data.createdAt.toLocaleDateString()}</span>
 						<span>/</span>
-						<span
+						{/* <span
 							>{timeToRead(post)} minute{timeToRead(post) === 1 ? "" : "s"} to read</span
 						>
-						<span>/</span>
+						<span>/</span> */}
 						<span>Tags: {post.data.tags.map((tag) => tag.id).join(", ")}</span>
 					</div>
 				</div>
@@ -115,7 +116,7 @@ const { Content, headings } = await render(post);
 				<RSSHint />
 				<BuyMeACoffee />
 			</div>
-			<Content components={{ BlueskyEmbed, YouTube }} />
+			<Content components={{ BlueskyEmbed, YouTube, table: Table }} />
 			<hr class="end-of-article" />
 			<div class="hints">
 				<RSSHint />

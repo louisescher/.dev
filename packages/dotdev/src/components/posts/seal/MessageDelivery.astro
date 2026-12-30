@@ -1,0 +1,75 @@
+---
+import "./diagram.css";
+---
+
+<figure class="seal-diagram delivery" data-view="1">
+	<div class="toolbar">
+		<span class="toolbar-label" data-counter>Step 1 of 5</span>
+		<div class="toolbar-actions">
+			<button type="button" data-back disabled>Back</button>
+			<button type="button" data-next>Next</button>
+		</div>
+	</div>
+	<svg class="diagram" viewBox="0 0 480 398" role="img" aria-labelledby="delivery-title">
+		<title id="delivery-title">A message going from Alice's outbox to Bob, by way of a bell in Bob's inbox, and ending up in Bob's cabinet.</title>
+		<defs>
+			<symbol id="delivery-person" viewBox="-26 -26 52 52">
+				<circle r="25" fill="#0b0b0b" stroke="currentColor" stroke-width="1.5" />
+				<circle cy="-6" r="8" fill="none" stroke="currentColor" stroke-width="1.5" />
+				<path d="M-14 16 a14 13 0 0 1 28 0" fill="none" stroke="currentColor" stroke-width="1.5" />
+			</symbol>
+			<symbol id="delivery-message" viewBox="0 0 22 16">
+				<rect width="22" height="16" fill="currentColor" />
+				<rect x="4" y="4.5" width="14" height="1.6" fill="#0b0b0b" />
+				<rect x="4" y="9.5" width="9" height="1.6" fill="#0b0b0b" />
+			</symbol>
+			<symbol id="delivery-bell" viewBox="0 0 24 24">
+				<path fill="currentColor" d="M12 2a7 7 0 0 0-7 7v5l-2 4h18l-2-4V9a7 7 0 0 0-7-7M9 20a3 3 0 0 0 6 0z" />
+			</symbol>
+			<marker id="delivery-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="arrow" d="M0 0 L10 5 L0 10 z" />
+			</marker>
+		</defs>
+		<g data-lit="1 2 4">
+			<rect class="box" x="10" y="16" width="190" height="92" />
+			<text x="28" y="46">Alice's outbox</text>
+			<use class="item" href="#delivery-message" x="28" y="66" width="22" height="16" />
+		</g>
+		<g data-lit="2 3">
+			<rect class="box" x="280" y="16" width="190" height="92" />
+			<text x="298" y="46">Bob's inbox</text>
+			<use class="item" href="#delivery-bell" x="298" y="62" width="24" height="24" data-on="2 3 4 5" />
+		</g>
+		<g data-lit="5">
+			<rect class="box" x="280" y="290" width="190" height="92" />
+			<text x="298" y="320">Bob's cabinet</text>
+			<use class="item" href="#delivery-message" x="298" y="340" width="22" height="16" data-on="5" />
+		</g>
+		<use class="person" href="#delivery-person" x="79" y="174" width="52" height="52" />
+		<text x="105" y="250" text-anchor="middle">Alice</text>
+		<use class="person" href="#delivery-person" x="349" y="174" width="52" height="52" />
+		<text x="410" y="206">Bob</text>
+		<path class="edge" d="M105 168 L105 112" marker-end="url(#delivery-arrow)" data-on="1" />
+		<text class="note" x="117" y="146" data-on="1">writes</text>
+		<path class="edge" d="M204 62 L276 62" marker-end="url(#delivery-arrow)" data-on="2" />
+		<text class="note" x="240" y="50" text-anchor="middle" data-on="2">rings</text>
+		<path class="edge" d="M375 112 L375 168" marker-end="url(#delivery-arrow)" data-on="3" />
+		<text class="note" x="387" y="146" data-on="3">checks</text>
+		<path class="edge" d="M190 112 L345 186" marker-end="url(#delivery-arrow)" data-on="4" />
+		<text class="note" x="238" y="176" text-anchor="middle" data-on="4">fetches</text>
+		<use class="item" href="#delivery-message" x="310" y="214" width="22" height="16" data-on="4 5" />
+		<path class="edge" d="M375 232 L375 286" marker-end="url(#delivery-arrow)" data-on="5" />
+		<text class="note" x="387" y="264" data-on="5">archives</text>
+	</svg>
+	<figcaption class="status" aria-live="polite">
+		<span data-caption="1">Alice's client writes the message to her outbox for this conversation. That's the only time it gets written.</span>
+		<span data-caption="2">Next, it rings Bob's bell: a small record in his inbox that points to the newest message in Alice's outbox.</span>
+		<span data-caption="3">Bob's client checks his inbox every now and then, and notices that the bell has changed.</span>
+		<span data-caption="4">It asks Alice's PDS for the new message. Bob is on the outbox's member list, so he's allowed to read it.</span>
+		<span data-caption="5">Later on, Bob's client bundles the message into an archive in his cabinet. Now he has his own copy!</span>
+	</figcaption>
+</figure>
+
+<script>
+	import "./diagram";
+</script>

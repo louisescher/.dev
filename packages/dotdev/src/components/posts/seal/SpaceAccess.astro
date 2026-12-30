@@ -1,0 +1,85 @@
+---
+import "./diagram.css";
+---
+
+<figure class="seal-diagram access" data-view="1">
+	<div class="toolbar">
+		<span class="toolbar-label">Alice's spaces, as seen by</span>
+		<div class="toolbar-actions">
+			<button type="button" aria-pressed="true" data-choose="1">Alice</button>
+			<button type="button" aria-pressed="false" data-choose="2">Bob, a contact</button>
+			<button type="button" aria-pressed="false" data-choose="3">A stranger</button>
+		</div>
+	</div>
+	<svg class="diagram" viewBox="0 0 480 392" role="img" aria-labelledby="access-title">
+		<title id="access-title">Alice's inbox, her cabinet, and her two outboxes, with what Alice, her contact Bob, and a stranger can do in each.</title>
+		<defs>
+			<symbol id="access-person" viewBox="-26 -26 52 52">
+				<circle r="25" fill="#0b0b0b" stroke="currentColor" stroke-width="1.5" />
+				<circle cy="-6" r="8" fill="none" stroke="currentColor" stroke-width="1.5" />
+				<path d="M-14 16 a14 13 0 0 1 28 0" fill="none" stroke="currentColor" stroke-width="1.5" />
+			</symbol>
+			<symbol id="access-message" viewBox="0 0 22 16">
+				<rect width="22" height="16" fill="currentColor" />
+				<rect x="4" y="4.5" width="14" height="1.6" fill="#0b0b0b" />
+				<rect x="4" y="9.5" width="9" height="1.6" fill="#0b0b0b" />
+			</symbol>
+			<symbol id="access-bell" viewBox="0 0 24 24">
+				<path fill="currentColor" d="M12 2a7 7 0 0 0-7 7v5l-2 4h18l-2-4V9a7 7 0 0 0-7-7M9 20a3 3 0 0 0 6 0z" />
+			</symbol>
+			<marker id="access-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="arrow" d="M0 0 L10 5 L0 10 z" />
+			</marker>
+		</defs>
+		<g data-lit="1 2">
+			<rect class="box" x="150" y="16" width="320" height="80" />
+			<text x="168" y="50">Inbox</text>
+			<use class="item" href="#access-bell" x="428" y="44" width="24" height="24" />
+			<text class="note" x="168" y="75" data-on="1">Alice reads it</text>
+			<text class="note" x="168" y="75" data-on="2">Bob can write, but not read</text>
+			<text class="note" x="168" y="75" data-on="3">No access</text>
+		</g>
+		<path class="edge" d="M71 166 L146 56" marker-start="url(#access-arrow)" data-on="1" />
+		<path class="edge" d="M71 166 L146 56" marker-end="url(#access-arrow)" data-on="2" />
+		<g data-lit="1">
+			<rect class="box" x="150" y="108" width="320" height="80" />
+			<text x="168" y="142">Cabinet</text>
+			<use class="item" href="#access-message" x="424" y="135" width="22" height="16" />
+			<use class="item" href="#access-message" x="430" y="145" width="22" height="16" />
+			<text class="note" x="168" y="167" data-on="1">Alice reads and writes</text>
+			<text class="note" x="168" y="167" data-on="2 3">No access</text>
+		</g>
+		<path class="edge" d="M82 179 L146 148" marker-start="url(#access-arrow)" marker-end="url(#access-arrow)" data-on="1" />
+		<g data-lit="1 2">
+			<rect class="box" x="150" y="200" width="320" height="80" />
+			<text x="168" y="234">Outbox for the chat with Bob</text>
+			<use class="item" href="#access-message" x="430" y="232" width="22" height="16" />
+			<text class="note" x="168" y="259" data-on="1">Alice reads and writes</text>
+			<text class="note" x="168" y="259" data-on="2">Bob can read</text>
+			<text class="note" x="168" y="259" data-on="3">No access</text>
+		</g>
+		<path class="edge" d="M82 209 L146 240" marker-start="url(#access-arrow)" marker-end="url(#access-arrow)" data-on="1" />
+		<path class="edge" d="M82 209 L146 240" marker-start="url(#access-arrow)" data-on="2" />
+		<g data-lit="1">
+			<rect class="box" x="150" y="292" width="320" height="80" />
+			<text x="168" y="326">Outbox for the chat with Peter</text>
+			<use class="item" href="#access-message" x="430" y="324" width="22" height="16" />
+			<text class="note" x="168" y="351" data-on="1">Alice reads and writes</text>
+			<text class="note" x="168" y="351" data-on="2 3">No access</text>
+		</g>
+		<path class="edge" d="M71 222 L146 332" marker-start="url(#access-arrow)" marker-end="url(#access-arrow)" data-on="1" />
+		<use class="person" href="#access-person" x="26" y="168" width="52" height="52" />
+		<text x="52" y="244" text-anchor="middle" data-on="1">Alice</text>
+		<text x="52" y="244" text-anchor="middle" data-on="2">Bob</text>
+		<text x="52" y="244" text-anchor="middle" data-on="3">Stranger</text>
+	</svg>
+	<figcaption class="status" aria-live="polite">
+		<span data-caption="1">Alice owns all of these spaces. The cabinet is hers alone, and there's one outbox for every conversation she's in.</span>
+		<span data-caption="2">Bob can leave bells in Alice's inbox without seeing anyone else's. He can only read the outbox for his own chat with Alice.</span>
+		<span data-caption="3">Someone who isn't a contact can't open any of them. If Alice opens her inbox to the public, strangers can leave a request there.</span>
+	</figcaption>
+</figure>
+
+<script>
+	import "./diagram";
+</script>

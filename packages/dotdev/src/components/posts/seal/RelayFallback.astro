@@ -1,0 +1,86 @@
+---
+import "./diagram.css";
+---
+
+<figure class="seal-diagram relay-fallback" data-view="1">
+	<div class="toolbar">
+		<span class="toolbar-label">Alice sends Bob a message</span>
+		<div class="toolbar-actions">
+			<button type="button" aria-pressed="false" data-toggle="Restart the relay">Shut down the relay</button>
+		</div>
+	</div>
+	<svg class="diagram" viewBox="0 0 480 380" role="img" aria-labelledby="relay-title">
+		<title id="relay-title">Alice writes a message to her outbox and rings the bell in Bob's inbox. Bob's relay also tells Bob about it right away, and without the relay, Bob checks his inbox instead.</title>
+		<defs>
+			<symbol id="relay-person" viewBox="-26 -26 52 52">
+				<circle r="25" fill="#0b0b0b" stroke="currentColor" stroke-width="1.5" />
+				<circle cy="-6" r="8" fill="none" stroke="currentColor" stroke-width="1.5" />
+				<path d="M-14 16 a14 13 0 0 1 28 0" fill="none" stroke="currentColor" stroke-width="1.5" />
+			</symbol>
+			<symbol id="relay-message" viewBox="0 0 22 16">
+				<rect width="22" height="16" fill="currentColor" />
+				<rect x="4" y="4.5" width="14" height="1.6" fill="#0b0b0b" />
+				<rect x="4" y="9.5" width="9" height="1.6" fill="#0b0b0b" />
+			</symbol>
+			<symbol id="relay-bell" viewBox="0 0 24 24">
+				<path fill="currentColor" d="M12 2a7 7 0 0 0-7 7v5l-2 4h18l-2-4V9a7 7 0 0 0-7-7M9 20a3 3 0 0 0 6 0z" />
+			</symbol>
+			<marker id="relay-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="arrow" d="M0 0 L10 5 L0 10 z" />
+			</marker>
+		</defs>
+		<use class="person" href="#relay-person" x="14" y="164" width="52" height="52" />
+		<text x="40" y="240" text-anchor="middle">Alice</text>
+		<use class="person" href="#relay-person" x="414" y="164" width="52" height="52" />
+		<text x="440" y="240" text-anchor="middle">Bob</text>
+		<g class="relay">
+			<rect class="box" x="160" y="16" width="160" height="76" />
+			<text x="240" y="48" text-anchor="middle">Bob's relay</text>
+		</g>
+		<text class="note" x="240" y="72" text-anchor="middle" data-on="1">live event</text>
+		<text class="offline" x="240" y="72" text-anchor="middle" data-on="2">offline</text>
+		<g>
+			<rect class="box" x="160" y="152" width="160" height="76" />
+			<text x="240" y="184" text-anchor="middle">Alice's outbox</text>
+			<use class="item" href="#relay-message" x="229" y="197" width="22" height="16" />
+		</g>
+		<g>
+			<rect class="box" x="160" y="288" width="160" height="76" />
+			<text x="240" y="320" text-anchor="middle">Bob's inbox</text>
+			<use class="item" href="#relay-bell" x="229" y="330" width="22" height="22" />
+		</g>
+		<path class="edge" d="M61 164 L156 62" marker-end="url(#relay-arrow)" data-on="1" />
+		<path class="edge" d="M324 62 L419 164" marker-end="url(#relay-arrow)" data-on="1" />
+		<path class="edge" d="M74 190 L156 190" marker-end="url(#relay-arrow)" />
+		<path class="edge" d="M324 190 L406 190" marker-end="url(#relay-arrow)" />
+		<path class="edge" d="M61 256 L156 326" marker-end="url(#relay-arrow)" />
+		<text class="note" x="88" y="318" text-anchor="middle">rings</text>
+		<path class="edge" d="M324 326 L419 256" marker-end="url(#relay-arrow)" data-on="2" />
+		<text class="note" x="372" y="318" data-on="2">checks</text>
+	</svg>
+	<figcaption class="status" aria-live="polite">
+		<span data-caption="1">Alice's client tells Bob's relay about the message, and the relay passes that on to Bob right away. Bob's client then reads the message from Alice's outbox.</span>
+		<span data-caption="2">Without the relay, Bob's client goes back to checking his inbox for bells. The message shows up a little later, but nothing is lost.</span>
+	</figcaption>
+</figure>
+
+<style>
+	.seal-diagram .offline {
+		font-family: "Geist Mono", monospace;
+		font-size: 15px;
+		fill: var(--diagram-muted);
+	}
+
+	.seal-diagram[data-view="2"] .relay .box {
+		stroke: var(--diagram-muted);
+		stroke-dasharray: 6 6;
+	}
+
+	.seal-diagram[data-view="2"] .relay text {
+		fill: var(--diagram-muted);
+	}
+</style>
+
+<script>
+	import "./diagram";
+</script>

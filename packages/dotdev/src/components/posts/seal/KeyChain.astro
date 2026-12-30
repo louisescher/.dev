@@ -1,0 +1,97 @@
+---
+import "./diagram.css";
+---
+
+<figure class="seal-diagram key-chain" data-view="1">
+	<div class="toolbar">
+		<span class="toolbar-label">If this key leaks:</span>
+		<div class="toolbar-actions">
+			<button type="button" aria-pressed="true" data-choose="1">Recovery key</button>
+			<button type="button" aria-pressed="false" data-choose="2">User key</button>
+			<button type="button" aria-pressed="false" data-choose="3">Sender key</button>
+			<button type="button" aria-pressed="false" data-choose="4">Message key</button>
+		</div>
+	</div>
+	<svg class="diagram" viewBox="0 0 480 528" role="img" aria-labelledby="keys-title">
+		<title id="keys-title">The recovery key opens the vault key, which opens the vault. A user key from the vault opens sender keys and the archive key. A sender key leads to message keys, and each of those opens one message.</title>
+		<defs>
+			<symbol id="keys-message" viewBox="0 0 22 16">
+				<rect width="22" height="16" fill="currentColor" />
+				<rect x="4" y="4.5" width="14" height="1.6" fill="#0b0b0b" />
+				<rect x="4" y="9.5" width="9" height="1.6" fill="#0b0b0b" />
+			</symbol>
+			<symbol id="keys-key" viewBox="0 0 28 14">
+				<path fill="currentColor" fill-rule="evenodd" d="M7 0a7 7 0 1 0 6.7 9H18v4h4V9h6V5H13.7A7 7 0 0 0 7 0m0 4.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5" />
+			</symbol>
+			<marker id="keys-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="arrow" d="M0 0 L10 5 L0 10 z" />
+			</marker>
+		</defs>
+		<g data-lit="1">
+			<rect class="box" x="10" y="16" width="200" height="48" />
+			<text x="64" y="46">Recovery key</text>
+			<use class="item" href="#keys-key" x="24" y="33" width="28" height="14" />
+		</g>
+		<path class="edge" d="M110 68 L110 88" marker-end="url(#keys-arrow)" data-lit="1" />
+		<g data-lit="1">
+			<rect class="box" x="10" y="92" width="200" height="48" />
+			<text x="64" y="122">Vault key</text>
+			<use class="item" href="#keys-key" x="24" y="109" width="28" height="14" />
+		</g>
+		<path class="edge" d="M110 144 L110 164" marker-end="url(#keys-arrow)" data-lit="1" />
+		<g data-lit="1">
+			<rect class="box" x="10" y="168" width="200" height="124" />
+			<text x="24" y="196">Vault</text>
+			<use class="item" href="#keys-key" x="24" y="214" width="28" height="14" />
+			<text class="note" x="64" y="227">Identity key</text>
+			<use class="item" href="#keys-key" x="24" y="253" width="28" height="14" />
+			<text class="note" x="64" y="266">All user keys</text>
+		</g>
+		<path class="edge" d="M214 260 L266 260" marker-end="url(#keys-arrow)" data-lit="1" />
+		<g data-lit="1 2">
+			<rect class="box" x="270" y="236" width="200" height="48" />
+			<text x="324" y="266">User key</text>
+			<use class="item" href="#keys-key" x="284" y="253" width="28" height="14" />
+		</g>
+		<path class="edge" d="M370 288 L370 308" marker-end="url(#keys-arrow)" data-lit="1 2" />
+		<g data-lit="1 2 3">
+			<rect class="box" x="270" y="312" width="200" height="48" />
+			<text x="324" y="342">Sender key</text>
+			<use class="item" href="#keys-key" x="284" y="329" width="28" height="14" />
+		</g>
+		<path class="edge" d="M370 364 L370 384" marker-end="url(#keys-arrow)" data-lit="1 2 3" />
+		<g data-lit="1 2 3 4">
+			<rect class="box" x="270" y="388" width="200" height="48" />
+			<text x="324" y="418">Message key</text>
+			<use class="item" href="#keys-key" x="284" y="405" width="28" height="14" />
+		</g>
+		<path class="edge" d="M370 440 L370 460" marker-end="url(#keys-arrow)" data-lit="1 2 3 4" />
+		<g data-lit="1 2 3 4">
+			<rect class="box" x="270" y="464" width="200" height="48" />
+			<text x="320" y="494">One message</text>
+			<use class="item" href="#keys-message" x="286" y="480" width="22" height="16" />
+		</g>
+		<path class="edge" d="M290 288 L290 300 L110 300 L110 384" marker-end="url(#keys-arrow)" data-lit="1 2" />
+		<g data-lit="1 2">
+			<rect class="box" x="10" y="388" width="200" height="48" />
+			<text x="64" y="418">Archive key</text>
+			<use class="item" href="#keys-key" x="24" y="405" width="28" height="14" />
+		</g>
+		<path class="edge" d="M110 440 L110 460" marker-end="url(#keys-arrow)" data-lit="1 2" />
+		<g data-lit="1 2">
+			<rect class="box" x="10" y="464" width="200" height="48" />
+			<text x="60" y="494">Your archive</text>
+			<use class="item" href="#keys-message" x="26" y="480" width="22" height="16" />
+		</g>
+	</svg>
+	<figcaption class="status" aria-live="polite">
+		<span data-caption="1">The recovery key opens the vault, and with it every user key you've ever had. Whoever has it and can get into your PDS can read your whole history.</span>
+		<span data-caption="2">A user key opens the messages and archives that were encrypted with it. The weekly rotation replaces it, so a key that was copied once stops working for new messages.</span>
+		<span data-caption="3">A sender key opens the messages one device sent in one conversation. It's replaced after a week, or earlier if someone joins or leaves.</span>
+		<span data-caption="4">A message key opens a single message. Nothing else can be derived from it.</span>
+	</figcaption>
+</figure>
+
+<script>
+	import "./diagram";
+</script>
