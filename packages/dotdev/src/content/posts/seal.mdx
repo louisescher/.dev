@@ -82,7 +82,7 @@ Since SEAL is only a proposal, I'll be using `seal.tmp.*` for the fake NSIDs.
 
 When using the SEAL core, each user's PDS holds the following spaces under their identity:
 
-1. A [**inbox**](#the-inbox), with policy `memberspace`
+1. An [**inbox**](#the-inbox), with policy `memberspace`
 2. A [**cabinet**](#the-cabinet), with policy `personalspace`
 3. Multiple [**outboxes**](#outboxes), one per [conversation](#conversations), with policy `memberspace`
 
@@ -481,7 +481,7 @@ The archive stores one copy per recipient. It also keeps history available when 
 
 We're out of the woods! That's SEAL core.
 
-Looking at the bigger picture, we've not got DMs that are entirely on-protocol, but we _haven't_ figured out how to get the user experience right. This entire system being based on polling isn't ideal.
+Looking at the bigger picture, we've now got DMs that are entirely on-protocol, but we _haven't_ figured out how to get the user experience right. This entire system being based on polling isn't ideal.
 
 The solution for this are additional sidecar services and extensions of the lexicons, which we'll call "Extensions"!
 
@@ -1079,7 +1079,7 @@ It is common for users of unencrypted chats to want to upgrade to use encryption
 
 For 1:1 conversations, the IDs of either mode are derived from the two DIDs, meaning clients can easily discover the matching conversation. Apps can offer to do this automatically as the "upgrade" path.
 
-For group conversations, the `groupCreated` entry by the owner can name the old group in `continues` before inviting the members. A client can choose to accept the invitation automatically if it comes from the old groups owner and nobody new is on the member list.
+For group conversations, the `groupCreated` entry by the owner can name the old group in `continues` before inviting the members. A client can choose to accept the invitation automatically if it comes from the old group's owner and nobody new is on the member list.
 
 The person who starts the move also writes `movedToEncrypted` to the old conversation. Apps without the extension then show that the chat has moved and stop sending there.
 
@@ -1111,7 +1111,7 @@ Before y'all start grilling me over the various logic errors I've probably made 
 - Data is readable by operators and apps.
 - The PDS could act in the sender's name.
 - Apps without encryption and apps that require it can't communicate.
-- A PDS could hide a manifest at first contact, forcing unencrypted conversation.
+- A PDS could hide a manifest at first contact, trying to get people to start an unencrypted conversation. Clients have to ask first, but people might just accept.
 - The owner's PDS sees which app added or blocked each person. In fact, this currently happens even with encryption.
 
 ### Identity
@@ -1127,7 +1127,7 @@ Before y'all start grilling me over the various logic errors I've probably made 
 - Vault unlock: malware present during an unlock can steal the identity key
 - Limited deniability because PDS operators can confirm stored ciphertexts, plus they can work together with a recipient to reveal the message.
 - PDS logs still show that two people were in contact.
-- Potentially not PQ yet? Suite upgrades can address this.
+- Only partially PQ: message contents are protected, but sender authentication and manifest signatures aren't yet. Suite upgrades can address this.
 - Slow upgrades, since the lowest supported suite by members must be used
 
 ### Metadata
@@ -1139,7 +1139,7 @@ Before y'all start grilling me over the various logic errors I've probably made 
 
 ### Delivery & Deletion
 
-- Messages that are not bundled yet can be list if the sender deletes their account. Unlikely, but not impossible.
+- Messages that are not bundled yet can be lost if the sender deletes their account. Unlikely, but not impossible.
 - Each conversation needs an outbox, which results in potentially a lot of spaces, plus a new space after each member addition
 - Ordering isn't figured out yet. This is a big one, TID-only ordering isn't resistant to messages being placed in incorrect positions, whether intentionally or unintentionally
 - Deletion depends on cooperating clients and PDSes (then again, people can just screenshot stuff)
