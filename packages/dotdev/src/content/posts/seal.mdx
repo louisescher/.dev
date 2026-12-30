@@ -122,7 +122,6 @@ By default, `request` entries are blocked due to the default contact-only policy
 ```mlf
 @key("literal:self")
 record request {
-    version!: integer,
     createdAt!: Datetime,
 }
 ```
@@ -140,7 +139,6 @@ Next, the invite gets written to the inbox. Once accepted, the recipient's clien
 use seal.tmp.message.logEntry;
 
 record invite {
-    version!: integer,
     conversation!: string,
     log!: logEntry[],
 }
@@ -159,7 +157,6 @@ Bells are records that use the sender's outbox key as their record key. They get
 // Key is the key of the sender's outbox
 @key("any")
 record bell {
-    version!: integer,
     latest!: Tid,
 }
 ```
@@ -182,7 +179,6 @@ The cabinet and inbox must be kept in sync with each other, based on the contact
 
 ```mlf
 record archive {
-    version!: integer,
     messages!: archivedMessage[],
 }
 
@@ -202,8 +198,7 @@ use seal.tmp.message.{ logEntry, messageRef };
 
 @key("any")
 record conversation {
-    version!: integer,
-    mode!: string constrained { enum: ["unencrypted", "encrypted"] },
+    mode!: string constrained { knownValues: ["unencrypted", "encrypted"] },
     log!: logEntry[],
     ownOutbox!: string,
     outboxes!: outboxRef[],
@@ -226,7 +221,6 @@ def type settings = {
 ```mlf
 @key("any")
 record contact {
-    version!: integer,
     addedBy!: Uri[],
     blocked: block,
 }
@@ -254,7 +248,6 @@ at:space/{sender}/seal.tmp.outbox/{outbox}/{sender}/seal.tmp.message/{message}`
 
 ```mlf
 record message {
-    version!: integer,
     conversation!: string,
     logHash!: bytes,
     previous!: previousMessage[],
@@ -354,7 +347,7 @@ def type readReceipt = {
 
 def type groupCreated = {
     owner!: Did,
-    mode!: string constrained { enum: ["unencrypted", "encrypted"] },
+    mode!: string constrained { knownValues: ["unencrypted", "encrypted"] },
     name: string,
     random!: bytes,
     continues: string,
@@ -619,7 +612,6 @@ use seal.tmp.defs.sealedBox;
 
 @key("any")
 record relayAddress {
-    version!: integer,
     address: Uri,
     sealed: sealedBox,
     includeContent: boolean,
@@ -746,7 +738,6 @@ The `identity` record holds the manifest itself. It includes your public identit
 ```mlf
 @key("literal:self")
 record identity {
-    version!: integer,
     suite!: integer,
     sequence!: integer,
     previous: bytes,
@@ -770,7 +761,6 @@ Each of the `userKey` records holds a public user key, since they change frequen
 
 ```mlf
 record userKey {
-    version!: integer,
     suite!: integer,
     sequence!: integer,
     publicKey!: bytes,
@@ -791,7 +781,6 @@ use seal.tmp.defs.sealedBox;
 use seal.tmp.message.logEntry;
 
 record sealedInvite {
-    version!: integer,
     sealed!: sealedBox,
 }
 
@@ -823,7 +812,6 @@ The outbox receives two new types of records: sender keys and sealed messages.
 
 ```mlf
 record senderKey {
-    version!: integer,
     suite!: integer,
     device!: string,
     copies!: keyForMember[] constrained { maxLength: 10 },
@@ -846,7 +834,6 @@ use seal.tmp.message.{
 };
 
 record sealedMessage {
-    version!: integer,
     suite!: integer,
     senderKey!: Tid,
     nonce!: bytes,
@@ -888,7 +875,6 @@ First, the vault, `seal.tmp.vault`, record key `self`, stored as an encrypted re
 ```mlf
 @key("literal:self")
 record vault {
-    version!: integer,
     suite!: integer,
     unlockMethods!: (recoveryKey | passkey)[],
     nonce!: bytes,
@@ -925,7 +911,6 @@ Next, a `seal.tmp.deviceKey` per device the user holds. The record key is the de
 ```mlf
 @key("any")
 record deviceKey {
-    version!: integer,
     suite!: integer,
     publicKey!: bytes,
     suites!: integer[],
@@ -940,7 +925,6 @@ These are essentially a shortcut that allow not unlocking the vault for every ac
 
 ```mlf
 record keyCopy {
-    version!: integer,
     suite!: integer,
     copies!: keyForDevice[],
     vaultCopy!: bytes,
@@ -961,7 +945,6 @@ use seal.tmp.vault.privateUserKey;
 
 @key("any")
 record enrollment {
-    version!: integer,
     suite!: integer,
     wrappedKey!: bytes,
     nonce!: bytes,
@@ -982,7 +965,6 @@ The encrypted variant of the archive, `seal.tmp.sealedArchive`, with TID record 
 use seal.tmp.sealedMessage.body as messageBody;
 
 record sealedArchive {
-    version!: integer,
     suite!: integer,
     userKey!: Tid,
     nonce!: bytes,
@@ -1010,7 +992,6 @@ use seal.tmp.conversation.{ outboxRef, settings };
 
 @key("any")
 record sealedConversation {
-    version!: integer,
     suite!: integer,
     userKey!: Tid,
     nonce!: bytes,
