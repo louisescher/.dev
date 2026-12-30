@@ -10,6 +10,13 @@ draft: false
 image: ../assets/posts/seal/og.jpg
 ---
 
+import SpaceAccess from "../../components/posts/seal/SpaceAccess.astro";
+import MessageDelivery from "../../components/posts/seal/MessageDelivery.astro";
+import GroupJoin from "../../components/posts/seal/GroupJoin.astro";
+import RelayFallback from "../../components/posts/seal/RelayFallback.astro";
+import KeyChain from "../../components/posts/seal/KeyChain.astro";
+import AddDevice from "../../components/posts/seal/AddDevice.astro";
+
 *Heads-up: this post assumes general familiarity with the AT Protocol, ATproto spaces, and [Colibri](https://colibri.social), my current side project. Image is by <a href="https://pixabay.com/users/suju-foto-165106/?utm_source=link-attribution&utm_medium=referral&utm_campaign=image&utm_content=2469335">Susanne Jutzeler</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=image&utm_content=2469335">Pixabay</a>*.
 
 One of the few "holy grails" for [Colibri](https://colibri.social), besides message search, are direct messages (DMs). You wouldn't believe the number of times we've been asked whether DMs actually exist.
@@ -85,6 +92,8 @@ When using the SEAL core, each user's PDS holds the following spaces under their
 1. An [**inbox**](#the-inbox), with policy `memberspace`
 2. A [**cabinet**](#the-cabinet), with policy `personalspace`
 3. Multiple [**outboxes**](#outboxes), one per [conversation](#conversations), with policy `memberspace`
+
+<SpaceAccess />
 
 #### The Inbox
 
@@ -432,6 +441,8 @@ Editing this message requires posting an edit record. To delete one, the client 
 
 To receive messages, you have to poll your inbox for bell rings. Once a bell has rung, request the relevant outbox from that user's PDS and fetch the newest message(s).
 
+<MessageDelivery />
+
 No server decides the order of messages. Instead, every message lists the hashes of the latest messages its sender had seen, in `previous`. Clients sort by those links first, then by the time in the record key, then by the author's DID. This way, everyone with the same messages sees the same order, though a late message can show up above newer ones.
 
 #### Blocking someone else
@@ -452,6 +463,8 @@ Once the clients already in the group conversation see the invitation notice, th
 Once accepted, the new person allows the members to ring their bell, then creates a new outbox with them on the list, writes an acceptance record there, then rings everyone's bell.
 
 Once the other clients notice this update, they each start a new outbox that includes the new person.
+
+<GroupJoin />
 
 After joining, the new person should confirm that the membership log they got with their invite was correct. Each existing member automatically sends the new member the hash of their own logs when they next come online. Until the hash of the owner or of more than half of the existing members matches, the client shows the group as unconfirmed and warns before the new person sends a message. If a hash still differs after both sides have exchanged missing entries, the client should show a warning with the names that don't match.
 
@@ -531,6 +544,8 @@ In encrypted conversations, the event is encrypted, so the relay can't see its t
 An event is only a hint, meaning your device still reads the new record from the senders' PDS before it changes the conversation, so a false event can't add or remove anything.
 
 The relay drops live events for devices that aren't connected. Clients therefore check their inbox once when they start, reconnect, or return to the foreground. They also check every few minutes while a contact or group member hasn't shared a relay address, or while the inbox is open to everyone. If the relay itself goes down, they go back to polling like in SEAL core.
+
+<RelayFallback />
 
 - **Typing:** The device repeats the event every 3 seconds. The other side hides the indicator when a message arrives, or 5 seconds after the last event. Someone who turns off typing or the relay neither sends nor sees it.
 - **Read receipts:** `read` replaces the outbox record. Clients that don't use read receipts send it only to the user's own devices.
@@ -709,6 +724,8 @@ To read the message, the recipient uses their user key to open the sender key, t
 A device replaces its sender key before its next message when a week has passed, someone joins or leaves, or when a member has a new user key.
 
 Finally, the **archive key** is derived from your private user key. It is used to encrypt archived messages and conversation data in your cabinet. Old user keys are also kept to read old archives.
+
+<KeyChain />
 
 ##### The Manifest
 
@@ -1019,6 +1036,8 @@ Next, you need an existing device. Scan the QR code using that device. The clien
 
 The new device checks the tag to confirm that the PDS did not interfere, then decrypts the record. It checks that the published `identity` record is correctly signed and lists its own keys. Then, it publishes its `deviceKey`, then deletes the `enrollment` record. It can now load your history from your outboxes and archive!
 
+<AddDevice />
+
 It's also possible to add a new device without an old one by signing in, letting the device create its keys, then unlocking the vault with a recovery key or passkey. The new device then gets all user keys from the vault, adds itself to the device list, and publishes the `identity` record, its `deviceKey`, and then loads your history.
 
 Removing a device from a remaining device works by unlocking the vault, creating a new user key (+ a `keyCopy` record) for all devices except the removed one, then publishing the public half as a new `userKey` record. The client takes the removed device off the device list, raises the sequence, then signs and republishes the `identity` record. Once done, it can delete the removed device's `deviceKey`. It should also end the removed device's PDS session. The removed device keeps any history and user keys it already has.
@@ -1165,4 +1184,8 @@ Before y'all start grilling me over the various logic errors I've probably made 
 
 ## Oh thank god we're done
 
-As dramatic as that heading makes it seem, this was actually pretty fun. I'm excited to see if people do something with this. I don't currently have a reference implementation of this, but that might change soon? Anyway, thanks for reading. Until next time.
+As dramatic as that heading makes it seem, this was actually pretty fun. I'm excited to see if people do something with this.
+
+If you're interested in taking a peek behind the curtains, there's a [reference implementation on Tangled](https://tangled.org/lou.gg/seal-poc). It uses snowglobe, so it's entirely local.
+
+Thanks for reading, and until next time.

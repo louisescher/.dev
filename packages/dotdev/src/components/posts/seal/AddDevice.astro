@@ -1,0 +1,95 @@
+---
+import "./diagram.css";
+---
+
+<figure class="seal-diagram add-device" data-view="1">
+	<div class="toolbar">
+		<span class="toolbar-label" data-counter>Step 1 of 5</span>
+		<div class="toolbar-actions">
+			<button type="button" data-back disabled>Back</button>
+			<button type="button" data-next>Next</button>
+		</div>
+	</div>
+	<svg class="diagram" viewBox="0 0 480 382" role="img" aria-labelledby="device-title">
+		<title id="device-title">A laptop adds a new phone: it scans the phone's QR code, adds it to the signed device list, and leaves it an encrypted enrollment record with the user keys.</title>
+		<defs>
+			<symbol id="device-message" viewBox="0 0 22 16">
+				<rect width="22" height="16" fill="currentColor" />
+				<rect x="4" y="4.5" width="14" height="1.6" fill="#0b0b0b" />
+				<rect x="4" y="9.5" width="9" height="1.6" fill="#0b0b0b" />
+			</symbol>
+			<symbol id="device-key" viewBox="0 0 28 14">
+				<path fill="currentColor" fill-rule="evenodd" d="M7 0a7 7 0 1 0 6.7 9H18v4h4V9h6V5H13.7A7 7 0 0 0 7 0m0 4.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5" />
+			</symbol>
+			<marker id="device-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="arrow" d="M0 0 L10 5 L0 10 z" />
+			</marker>
+		</defs>
+		<g>
+			<rect class="box" x="10" y="24" width="200" height="130" />
+			<path class="edge" d="M0 162 L220 162" />
+			<text x="110" y="190" text-anchor="middle">Your laptop</text>
+		</g>
+		<g>
+			<rect class="box" x="336" y="8" width="92" height="154" />
+			<text x="382" y="190" text-anchor="middle">Your new phone</text>
+		</g>
+		<g transform="translate(349.5 52) scale(5)" data-on="1 2"><path class="qr" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM12 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM12 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM0 11h1v1h-1zM4 11h1v1h-1zM6 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM12 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM12 12h1v1h-1z" /></g>
+		<path class="edge" d="M332 88 L214 88" marker-end="url(#device-arrow)" data-on="2" />
+		<text class="note" x="272" y="76" text-anchor="middle" data-on="2">QR code</text>
+		<text x="110" y="95" text-anchor="middle" data-on="2">Add this phone?</text>
+		<g data-on="3 4">
+			<use class="item" href="#device-key" x="28" y="62" width="28" height="14" />
+			<text class="note" x="68" y="75">Vault unlocked</text>
+		</g>
+		<path class="edge" d="M110 206 L110 246" marker-end="url(#device-arrow)" data-on="3" />
+		<text class="note" x="122" y="232" data-on="3">signs</text>
+		<g data-lit="3 5">
+			<rect class="box" x="10" y="250" width="220" height="116" />
+			<text x="28" y="280">Device list</text>
+			<text class="note" x="28" y="309">Laptop</text>
+			<text class="note accent" x="28" y="336" data-on="3 4 5">Phone</text>
+		</g>
+		<path class="edge" d="M180 206 L272 246" marker-end="url(#device-arrow)" data-on="4" />
+		<text class="note" x="238" y="218" data-on="4">seals</text>
+		<g data-lit="4 5">
+			<rect class="box" x="250" y="250" width="220" height="116" />
+			<text x="268" y="280">Enrollment</text>
+			<g data-on="4 5">
+			<use class="item" href="#device-key" x="268" y="298" width="28" height="14" />
+			<text class="note" x="308" y="311">All user keys</text>
+		</g>
+		</g>
+		<path class="edge" d="M382 246 L382 206" marker-end="url(#device-arrow)" data-on="5" />
+		<text class="note" x="394" y="232" data-on="5">opens</text>
+		<g data-on="5">
+			<use class="item" href="#device-message" x="356" y="44" width="22" height="16" />
+			<use class="item" href="#device-message" x="356" y="74" width="22" height="16" />
+			<use class="item" href="#device-message" x="356" y="104" width="22" height="16" />
+			<use class="item" href="#device-message" x="386" y="44" width="22" height="16" />
+			<use class="item" href="#device-message" x="386" y="74" width="22" height="16" />
+			<use class="item" href="#device-message" x="386" y="104" width="22" height="16" />
+		</g>
+	</svg>
+	<figcaption class="status" aria-live="polite">
+		<span data-caption="1">You sign in on your new phone. It creates its own device keys, then shows a QR code with the public ones and a one-time secret.</span>
+		<span data-caption="2">You scan the code with your laptop, which warns you that the phone is about to get access to all of your encrypted chats.</span>
+		<span data-caption="3">You unlock the vault with your recovery key or a passkey. The laptop adds the phone to your device list and signs the new version.</span>
+		<span data-caption="4">The laptop leaves an enrollment record in your cabinet, encrypted so that only the phone can open it.</span>
+		<span data-caption="5">The phone uses the one-time secret to check that nobody tampered with the record, gets the user keys, and loads your history. Then, it deletes the enrollment.</span>
+	</figcaption>
+</figure>
+
+<style>
+	.qr {
+		fill: #ffffff;
+	}
+
+	.seal-diagram .accent {
+		fill: var(--primary-lightest, #c2a8fd);
+	}
+</style>
+
+<script>
+	import "./diagram";
+</script>
