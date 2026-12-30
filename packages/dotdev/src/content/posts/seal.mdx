@@ -380,7 +380,7 @@ This does not define the facets in use. Hypothetically, we could establish a bas
 
 A conversation is a chat between at least two and at max. 10 people.
 
-Every 1:1 conversation is identifiable via a deterministic ID derived from the participant's DIDs. This helps avoid problems when two users start a conversation with the same two people at the same time. For larger conversations, a hash of the entry that created the conversation is used.
+Every 1:1 conversation is identifiable via a deterministic ID derived from both participants' DIDs and the conversation's mode (unencrypted or encrypted). This helps avoid problems when two users start a conversation with each other at the same time. For larger conversations, a hash of the entry that created the conversation is used. Adding a third person to a 1:1 conversation creates a new group, and the 1:1 stays as it is.
 
 Messages are written once, to the outbox of the user, after which the bell of every recipient is rung once by updating the bell record. The bell ringing is the main reason for the 10 people limit, linear scaling and all.
 
@@ -418,7 +418,7 @@ Clients must ignore bells placed in the inbox by non-contacts when in public mod
 
 Once part of a conversation, you need to create an outbox that every member of said conversation has read access to!
 
-Outboxes are re-created every time someone else joins the conversation. Otherwise, new users would be able to see old conversations in the group conversation. Even worse, since every user would need to update their own inbox, the history would appear slowly and would require everyone to log on just for the new user to see the messages.
+Outboxes are re-created every time someone else joins the conversation. Otherwise, new users would be able to see old messages in the group conversation. Even worse, since every user would need to update their own outbox, the history would appear slowly and would require everyone to log on just for the new user to see the messages.
 
 #### Messaging
 
