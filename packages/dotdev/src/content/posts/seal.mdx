@@ -68,7 +68,7 @@ Your contacts refer to the set of ATproto identities allowed to message you. Con
 - Your Bluesky Mutuals
 - Members of a Tangled organization you're part of
 
-Any app supporting SEAL can write a record to indicate that this person is allowed to message you to your [cabinet](#the-cabinet). You can read more about how contacts are meant to be interpreted in [TODO]().
+Any app supporting SEAL can write a record to indicate that this person is allowed to message you to your [cabinet](#the-cabinet).
 
 #### Clients
 
@@ -463,6 +463,90 @@ An event is only a hint, meaning your device still reads the new record from the
 - **Read receipts:** `read` replaces the outbox record. Clients that don't use read receipts send it only to the user's own devices.
 - **Own devices:** A device sends the same events to the user's own address, so other devices see sent messages and read positions immediately.
 
+<details>
+
+<summary>Event spec</summary>
+
+```mlf
+use seal.tmp.message.messageRef;
+
+def type event = {
+    push!: boolean,
+    content: recordCreated | recordDeleted | outboxCreated | inviteCreated
+        | typing | read,
+    sealed: sealedEvent,
+};
+
+def type sealedEvent = {
+    suite!: integer,
+    senderKey!: Tid,
+    wrappedKey: bytes,
+    nonce!: bytes,
+    ciphertext!: bytes,
+    tag!: bytes,
+};
+
+def type recordCreated = {
+    outbox!: string,
+    key!: Tid,
+    record: unknown,
+};
+
+def type recordDeleted = {
+    outbox!: string,
+    key!: Tid,
+};
+
+def type outboxCreated = {
+    conversation!: string,
+    outbox!: string,
+};
+
+def type inviteCreated = {
+    key!: Tid,
+};
+
+def type typing = {
+    conversation!: string,
+};
+
+def type read = {
+    conversation!: string,
+    target!: messageRef,
+};
+```
+
+</details>
+
+#### Records
+
+##### `relayAddress`
+
+Record key: Random, one for each app
+
+```mlf
+@key("any")
+record relayAddress {
+    version!: integer,
+    address: Uri,
+    sealed: sealedBox,
+    includeContent: boolean,
+}
+
+// This is used in sealedInvites as well
+def type sealedBox = {
+    suite!: integer,
+    device!: string,
+    userKey!: Tid,
+    wrappedKey!: bytes,
+    nonce!: bytes,
+    ciphertext!: bytes,
+    tag!: bytes,
+};
+```
+
+A record has either `address` or, with encryption, `sealed`, which decrypts to the address. If `includeContent` is missing or `false`, senders leave out the message, even in encrypted form.
+
 ### The Encryption Extension
 
 Here's the big one. The encryption extension encrypts a conversation end-to-end.
@@ -512,7 +596,11 @@ A few more notes:
 - Sender authentication is facilitated through a tag only visible to the recipient
 - Deniability exists for message content, with the caveat that a PDS can confirm which ciphertext one of its accounts stored
 
+---
+# The End?
 > Would you look at that, you've found the end of my well-written bits. Congratulations. Check back when I inevitably DM you about it.
+
+---
 
 #### Additional Requirements
 
@@ -520,25 +608,33 @@ The encryption extension adds an extra space and more record types to SEAL.
 
 ##### Keys
 
-The following keys are used with the encryption extension:
+Upon setup of the encryption extension, the client must create a **recovery key**. This recovery key will act as the last line of defense, so to speak. Losing it and all of its peers means having to perform an identity reset, should you want to add new devices. The client may offer to create additional passkeys. They must not replace the recovery key with a passkey. The user should safely store the recovery key and any passkeys they are given.
 
-| Key | Purpose | Private key location |
-|---|---|---|
-| Identity key | Signs the manifest | [Vault](#the-vault) |
-| User key | Opens sender keys and the archive | Every device, and the vault |
-| Sender key | Encrypts one device's messages in one conversation | The sending device, and wrapped for all members in the outbox |
-| Device keys | Authenticate messages, sign key rotations, and receive new user keys | One device |
+A recovery key or adjacent passkey is used to unlock the **vault key**, which is created next. The vault key, as the name suggests, encrypts the vault, a special encrypted record containing the identity key, vault key pair, and all user keys. The reason the recovery key and adjacent keys are required is because the vault key is stored in the cabinet, encrypted, together with the vault.
 
-- TODO: When which key is generated
+The identity key is what signs your [manifest record](#the-manifest). The vault key pair allows you to add new user keys to the vault down the line, without you having to unlock it.
 
+User keys themselves are used to encrypt the sender keys for messages sent to you, with a new one being created regularly. They're stored in the vault and on your devices.
 
-##### The Vault
+Once all of these keys are created and stored in the encrypted vault, the device keys for this client are generated:
 
-The vault is a special record that contains the identity key and every user key. 
+- An **authentication key** that proves a message came from this device
+- A **signing key** to sign new user keys
+- An **encryption key** to receive new user keys
 
-It can be unlocked using various methods, all of which wrap the vault key. The generated recovery key must always be one of them. [Passkeys](#passkeys) can also be used, depending on OS support. It is stored as an encrypted record in the cabinet.
+The private parts of these device keys never leave the device.
 
-The vault should only be opened from ... ???
+Finally, the client signs the manifest with the identity key and publishes it, together with the first user key. The manifest lists this device's authentication and signing keys, so contacts know which devices to trust. The public encryption key is stored in your cabinet, for your own devices.
+
+Sender keys are created per conversation, before your first message is sent there. They are encrypted once to each member's user key, and to your own, and get referenced by later messages.
+
+For every message, a message key is derived from the sender key and the message's record key. The message is encrypted with this key, plus a random key for each attachment, which are stored inside the message. A tag, made from this device's authentication key and their user key, is also attached for each member. 
+
+To read the message, the recipient uses their user key to open the sender key, then derives the message key, and decrypts the message.
+
+A device replaces its sender key before its next message when a week has passed, someone joins or leaves, or when a member has a new user key.
+
+Finally, the **archive key** is derived from your private user key. It is used to encrypt archived messages and conversation data in your cabinet. Old user keys are also kept to read old archives.
 
 ##### The Manifest
 
@@ -546,80 +642,452 @@ The manifest is a space with the `memberspace` policy. It is readable only by co
 
 It holds the following records:
 
-| Collection | Record key | Contents |
-| --- | --- | --- |
-| `seal.tmp.identity` | `self` | TODO |
-| `seal.tmp.userKey` | TID | TODO | 
+| Collection | Record key |
+| --- | --- |
+| `seal.tmp.identity` | `self` |
+| `seal.tmp.userKey` | TID |
+
+The `identity` record holds the manifest itself. It includes your public identity key, your vault's public key, each device's signing and authentication public keys, a sequence number, the hash of the previous manifest version, and an identity signature, made with your private identity key, covering everything else.
+
+**URI**: `at:space/{owner}/seal.tmp.manifest/self/{owner}/seal.tmp.identity/self`
+
+**Schema**:
+```mlf
+@key("literal:self")
+record identity {
+    version!: integer,
+    suite!: integer,
+    sequence!: integer,
+    previous: bytes,
+    identityKey!: bytes,
+    vaultKey!: bytes,
+    devices!: device[],
+    compromisedSince: Datetime,
+    signature!: bytes,
+}
+
+def type device = {
+    id!: string,
+    signingKey!: bytes,
+    authenticationKey!: bytes,
+};
+```
+
+Each of the `userKey` records holds a public user key, since they change frequently. 
+
+**URI**: `at:space/{owner}/seal.tmp.manifest/self/{owner}/seal.tmp.userKey/{TID}`
+
+```mlf
+record userKey {
+    version!: integer,
+    suite!: integer,
+    sequence!: integer,
+    publicKey!: bytes,
+    droppedDevices: string[],
+    device!: string,
+    signature!: bytes,
+}
+```
 
 ##### Additional Inbox records
 
-- seal.tmp.sealedInvite
+To distinguish between unencrypted and encrypted invites, the encryption extension introduces a new `sealedInvite` record type for invites to encrypted group conversations.
+
+**URI**: `at:space/{recipient}/seal.tmp.inbox/self/{sender}/seal.tmp.sealedInvite/{TID}`
+
+```mlf
+use seal.tmp.defs.sealedBox;
+use seal.tmp.message.logEntry;
+
+record sealedInvite {
+    version!: integer,
+    sealed!: sealedBox,
+}
+
+def type body = {
+    conversation!: string,
+    log!: logEntry[],
+    manifests!: memberManifest[] constrained { maxLength: 10 },
+};
+
+def type memberManifest = {
+    member!: Did,
+    identity!: unknown,
+    userKey!: unknown,
+};
+```
+
+`sealed` decrypts to `body`. `identity` and `userKey` hold the members' original records.
 
 ##### Additional Outbox Records
 
-- seal.tmp.senderKey
-- seal.tmp.sealedMessage
+The outbox receives two new types of records: sender keys and sealed messages.
+
+| Collection | Record key |
+| --- | --- |
+| `seal.tmp.senderKey` | TID |
+| `seal.tmp.sealedMessage` | TID |
+
+`senderKey` holds the sender keys, one for every member, plus one for the owner themselves:
+
+```mlf
+record senderKey {
+    version!: integer,
+    suite!: integer,
+    device!: string,
+    copies!: keyForMember[] constrained { maxLength: 10 },
+}
+
+def type keyForMember = {
+    member!: Did,
+    userKey!: Tid,
+    wrappedKey!: bytes,
+};
+```
+
+`sealedMessage` is an encrypted message:
+
+```mlf
+use seal.tmp.message.{
+    previousMessage, text, edit, reaction, deletion, readReceipt,
+    groupCreated, memberInvited, memberAccepted, memberRemoved,
+    memberLeft, ownerTransferred, logConfirmation
+};
+
+record sealedMessage {
+    version!: integer,
+    suite!: integer,
+    senderKey!: Tid,
+    nonce!: bytes,
+    ciphertext!: bytes,
+    tags!: memberTag[] constrained { maxLength: 10 },
+    blobs: blob[] constrained { maxLength: 20 },
+}
+
+def type memberTag = {
+    member!: Did,
+    tag!: bytes,
+};
+
+// ciphertext decrypts to
+def type body = {
+    conversation!: string,
+    logHash!: bytes,
+    previous!: previousMessage[],
+    content!: text | edit | reaction | deletion | readReceipt
+        | groupCreated | memberInvited | memberAccepted | memberRemoved
+        | memberLeft | ownerTransferred | logConfirmation,
+    deviceCounter!: integer,
+    previousFromDevice: bytes,
+    manifestsHash!: bytes,
+    padding!: bytes,
+};
+```
+
+The `suite` integer specifies a full set of algorithms as a single number. Suite 1 uses X-Wing for key wrapping, X25519 for sender auth, and elliptic curve signatures for manifests and rotations. As I'm not a cybersecurity expert by any means, so I'm very open to suggestions of what to use.
+
+Messages are not signed. The sender's device and each recipient derive a shared key from the device's authentication key and the recipient's user key, using X25519. This is the tag in the message. For the recipient, it proves that only the sender's device or the recipient could've made the tag, and since the recipient didn't write the message, it must be from the sender. Everyone else just sees a tag from either the sender or the recipient.
 
 ##### Additional Cabinet Records
 
-- seal.tmp.vault
-- seal.tmp.deviceKey
-- seal.tmp.keyCopy
-- seal.tmp.enrollment
-- seal.tmp.sealedArchive
-- seal.tmp.sealedConversation
+The cabinet receives a whole bunch of new records with the encryption extension!
+
+First, the vault, `seal.tmp.vault`, record key `self`, stored as an encrypted record using the vault key:
+
+```mlf
+@key("literal:self")
+record vault {
+    version!: integer,
+    suite!: integer,
+    unlockMethods!: (recoveryKey | passkey)[],
+    nonce!: bytes,
+    ciphertext!: bytes,
+}
+
+def type recoveryKey = {
+    salt!: bytes,
+    wrappedKey!: bytes,
+};
+
+def type passkey = {
+    domain!: string,
+    credentialId!: bytes,
+    salt!: bytes,
+    wrappedKey!: bytes,
+};
+
+// ciphertext decrypts to
+def type body = {
+    identityPrivateKey!: bytes,
+    vaultPrivateKey!: bytes,
+    userKeys!: privateUserKey[],
+};
+
+def type privateUserKey = {
+    sequence!: integer,
+    privateKey!: bytes,
+};
+```
+
+Next, a `seal.tmp.deviceKey` per device the user holds. The record key is the device ID, such as `d6h9`. These get replaced weekly and hold a device's public encryption key:
+
+```mlf
+@key("any")
+record deviceKey {
+    version!: integer,
+    suite!: integer,
+    publicKey!: bytes,
+    suites!: integer[],
+    refreshedAt!: Datetime,
+    signature!: bytes,
+}
+```
+
+Then, a `seal.tmp.keyCopy` record per user key, with the TID matching the `userKey` record in the manifest. They get written when new user keys are created and exist until every registered device and the vault hold a copy.
+
+These are essentially a shortcut that allow not unlocking the vault for every action. They're signed by the device that created them, so other devices can verify their origin.
+
+```mlf
+record keyCopy {
+    version!: integer,
+    suite!: integer,
+    copies!: keyForDevice[],
+    vaultCopy!: bytes,
+    device!: string,
+    signature!: bytes,
+}
+
+def type keyForDevice = {
+    device!: string,
+    wrappedKey!: bytes,
+};
+```
+
+One `seal.tmp.enrollment` entry per device, with the record key again matching the device ID. Enrollments are "welcome packages" for new devices and exist only during setup. They contain everything a new device needs to load the message history.
+
+```mlf
+use seal.tmp.vault.privateUserKey;
+
+@key("any")
+record enrollment {
+    version!: integer,
+    suite!: integer,
+    wrappedKey!: bytes,
+    nonce!: bytes,
+    ciphertext!: bytes,
+    tag!: bytes,
+}
+
+// ciphertext decrypts to
+def type body = {
+    identityKey!: bytes,
+    userKeys!: privateUserKey[],
+};
+```
+
+The encrypted variant of the archive, `seal.tmp.sealedArchive`, with TID record keys:
+
+```mlf
+use seal.tmp.sealedMessage.body as messageBody;
+
+record sealedArchive {
+    version!: integer,
+    suite!: integer,
+    userKey!: Tid,
+    nonce!: bytes,
+    ciphertext!: bytes,
+    blobs: blob[],
+}
+
+def type body = {
+    messages!: archivedMessage[],
+};
+
+def type archivedMessage = {
+    author!: Did,
+    key!: Tid,
+    message!: messageBody,
+    blobs: integer[],
+};
+```
+
+And, last but not least, the sealed conversation records (`seal.tmp.sealedConversation`), with the record key being a keyed hash of the conversation ID it belongs to:
+
+```mlf
+use seal.tmp.message.{ logEntry, messageRef };
+use seal.tmp.conversation.{ outboxRef, settings };
+
+@key("any")
+record sealedConversation {
+    version!: integer,
+    suite!: integer,
+    userKey!: Tid,
+    nonce!: bytes,
+    ciphertext!: bytes,
+}
+
+// ciphertext decrypts to
+def type body = {
+    conversation!: string,
+    log!: logEntry[],
+    ownOutbox!: string,
+    outboxes!: outboxRef[],
+    readUpTo: messageRef[],
+    settings: settings,
+};
+```
 
 #### Adding & Removing Devices
 
-- How's it works
-- Inactive devices
+To add a new device, you sign in with your Atmosphere account, giving the client access to your PDS. The device then creates its device keys and shows a QR code with the public keys and a one-time secret.
+
+Next, you need an existing device. Scan the QR code using that device. The client should show a warning that this new device is about to get access to all encrypted chats. After confirming, you need to unlock the vault using either a recovery key or a passkey. The old client adds the new device's ID, signing key, and authentication key to the device list, raises the sequence, signs the `identity` record with the identity key, and publishes the update. After that, it writes an `enrollment` record, encrypted for the new device using the new device's public key, attaching a tag using the one-time secret.
+
+The new device checks the tag to confirm that the PDS did not interfere, then decrypts the record. It checks that the published `identity` record is correctly signed and lists its own keys. Then, it publishes its `deviceKey`, then deletes the `enrollment` record. It can now load your history from your outboxes and archive!
+
+It's also possible to add a new device without an old one by signing in, letting the device create its keys, then unlocking the vault with a recovery key or passkey. The new device then gets all user keys from the vault, adds itself to the device list, and publishes the `identity` record, its `deviceKey`, and then loads your history.
+
+Removing a device from a remaining device works by unlocking the vault, creating a new user key (+ a `keyCopy` record) for all devices except the removed one, then publishing the public half as a new `userKey` record. The client stops showing the removed device, raises the sequence, then signs and republishes the `identity` record. Once done, it can delete the removed device's `deviceKey`.
+
+Other devices pick up on the new user key, while contacts start loading the new list, reject messages from the removedDevice, and create new sender keys before their next message.
 
 #### Weekly Rotation
 
-- How and why
+For increased security, a device must create a new user key without asking the user. This is usually left to the first device to come online a week after the last one has been created.
+
+1. It encrypts the private key to the latest encryption key of every device and to the vault, and stores these copies in the Cabinet.
+2. It signs the new public key and publishes it next to the manifest. Contacts accept it if the signing device is in the manifest.
+3. Every other device picks up its copy when it next comes online. No QR code or prompt is involved.
+4. Each device also replaces its own encryption key about once a week while it is in use, and signs the new one. It deletes the old private key after collecting all copies made for it.
+
+If two devices rotate at the same time, a fixed rule picks one key. Devices keep both private keys to avoid losing messages.
+
+A device that stays offline keeps its old encryption key. If someone copied that key, they can still open new user keys until the device comes back, is revoked, or is dropped after 90 days.
+
+Old user keys stay available for history. Rotation locks out someone who copied the keys once. Malware that is still on a device receives the new key too. Changing the device list always requires the vault.
 
 #### Passkeys
 
-- How, why, where
+A passkey can derive an encryption key through the WebAuthn PRF extension. Clients follow these rules:
 
-#### Message format
+- Create the recovery key first, and never make a passkey the only unlock method.
+- Request the PRF output a second time before saving the passkey as an unlock method, and save it only if both outputs match.
+- Treat a different output later as a failed unlock, and offer the recovery key or QR approval.
+- Allow several passkeys, because each one is tied to a single domain. Every app domain needs its own.
 
-- Sender keys
-- Encrypted body
-- Cipher suites
-- Sender auth
+Not all platforms support passkeys. See [this article](https://www.corbado.com/blog/passkeys-prf-webauthn#51-webauthn-prf-support-in-browsers-and-operating-systems) for support.
 
 #### Recovery
 
-- Leaks
-- Malware
-- Other BS
-- Identity reset
+There are multiple cases where a recovery might be necessary. The encryption extension offers a few recovery options:
+
+1. **Revoking a device** from another. This is helpful when a device has been lost, permanently locked, stolen, or malware has been detected on said device
+2. **Automatic rotations** help protect against one-time stolen keys in the long run.
+3. **Identity resets**. In cases where the vault has been compromised, or recovery key / passkey has leaked. See below.
+4. If an ATproto account is taken over or the PDS is compromised, users should take appropriate steps (like revoking sessions or moving to a different PDS).
+
+An identity reset must be started from a clean device. Apps could potentially offer this to users.
+
+1. Change the ATproto account's password and revoke all sessions.
+2. Create a new identity key, user key, passkey entry, recovery key, and vault.
+3. Copy the old user keys to the new vault for reading the history.
+4. Publish a new manifest with only the clean device and an estimated time of compromise.
+5. Contacts must be shown a warning by their clients, with their ability to send messages to the compromised user being paused until they accept. Their clients must permanently reject the old identity and mark messages sent after the estimated time as potentially compromised.
+6. Users should compare safety numbers with important contacts, since attackers with account access could also publish resets.
+
+There are steps that can be taken to lessen risk. Web sessions are inherently less trustworthy, so new devices should only be approved from existing native devices. Clients should also notify existing devices when new ones are added, the vault changes, or when the identity resets.
 
 #### Move to Encryption
 
-- why, how, ux
+It is common for users of unencrypted chats to want to upgrade to use encryption. While the encryption extension runs in fixed mode, meaning a conversation can never change its mode, it _is_ possible for a client to keep showing an unencrypted conversation above the start of the move to encryption. This link is only possible for the move from unencrypted to encrypted messaging. 
+
+For 1:1 conversations, the IDs of either mode are derived from the two DIDs, meaning clients can easily discover the matching conversation. Apps can offer to do this automatically as the "upgrade" path.
+
+For group conversations, the `groupCreated` entry by the owner can name the old group in `continues` before inviting the members. A client can choose to accept the invitation automatically if it comes from the old groups owner and nobody new is on the member list.
+
+The person who starts the move also writes `movedToEncrypted` to the old conversation. Apps without the extension then show that the chat has moved and stop sending there.
+
+After the move, the app should indicate clearly when the move to encrypted messaging happened, for example by placing a divider between the old and new messages.
+
+Clients with the extension rely only on the encrypted side for the link, because its creation entry is authenticated. A forged `movedToEncrypted` therefore can't redirect anyone. They ignore `continues` in an unencrypted group, so nothing can present an unencrypted conversation as the continuation of an encrypted one.
 
 ## Profiles
 
-- Explainer
+Often, different apps want to offer different capabilities to their users by default. When using SEAL, these configurations are called "profiles". Profiles include the used extension, plus the version of SEAL core that is used, and the defaults the app sets for its users.
 
-### Base Profile
+At time of writing, I'm not sure if these should be published on-protocol, or if they're just nice to have as spec sheets. 
 
-- Core, no extensions
+Here's an overview of profiles that come from the spec itself:
 
-### Colibri Profile
+- The **B profile** (baseline) is just SEAL core, with no extensions, and the defaults from this specification.
+- The **R profile** (Relay) adds the relay extension and builds on baseline.
+- The **E profile** (Encryption) adds the encryption extension and builds on baseline.
+- The **RE profile** (Relay+Encryption) uses both extensions.
 
-- Both extensions, custom facets, etc.
+Clients are encouraged to clearly define their own profiles. A Colibri profile could build on the RE profile, and add custom facets, different default settings, and even its own extensions!
 
 ## Known issues
 
-- Core without encryption
-- Identity
-- Encryption
-- Metadata
-- Delivery and deletion
-- Apps and platforms
-- Groups
-- Message ordering
-- Multiple relays?
+Before y'all start grilling me over the various logic errors I've probably made while writing and literally losing sleep over this (I've slept 9.5 hours over the last two days), let me save you some time and point out the stuff I've found myself. These are accepted for the design, either because of conscious design decisions or because I couldn't figure out a way to get them to work.
+
+### Core without encryption
+
+- Data is readable by operators and apps.
+- The PDS could act in the sender's name.
+- Apps without encryption and apps that require it can't communicate.
+- A PDS could hide a manifest at first contact, forcing unencrypted conversation.
+- The owner's PDS sees which app added or blocked each person. In fact, this currently happens even with encryption.
+
+### Identity
+
+- When two people use the same malicious PDS, it can intercept both directions from first contact.
+- An attacker with account access can publish an identity reset.
+
+### Encryption
+
+- Not reviewed outside of friends.
+- No forward secrecy (although this is intended).
+- Delayed healing (weekly rotations, this could be made to happen more often)
+- Vault unlock: malware present during an unlock can steal the identity key
+- Limited deniability because PDS operators can confirm stored ciphertexts, plus they can work together with a recipient to reveal the message.
+- PDS logs still show that two people were in contact.
+- Potentially not PQ yet? Suite upgrades can address this.
+- Slow upgrades, since the lowest supported suite by members must be used
+
+### Metadata
+
+- PDS operators can see who talks to whom, padded size, and whether a message has attachments, who sent a contact request, plus the member list of each conversation
+- IP addresses currently get leaked, because reads happen with direct calls to the PDSes, not via a PDS proxy
+- The relay extension can link the addresses that belong to a single device, then correlate IP addresses and timings
+- It's possible to check whether an account has a mailbox
+
+### Delivery & Deletion
+
+- Messages that are not bundled yet can be list if the sender deletes their account. Unlikely, but not impossible.
+- Each conversation needs an outbox, which results in potentially a lot of spaces, plus a new space after each member addition
+- Ordering isn't figured out yet. This is a big one, TID-only ordering isn't resistant to messages being placed in incorrect positions, whether intentionally or unintentionally
+- Deletion depends on cooperating clients and PDSes (then again, people can just screenshot stuff)
+- A relay can withhold events until the next mailbox check
+- There are no notifications without a relay
+- I'm not sure how/if multiple relays for a single user/device would function
+
+### Apps & Platforms
+
+- Inherently vulnerable due to extensions and web servers that serve code
+- Passkey support varies by platform
+- Message search has to happen on device
+
+### Groups
+
+- The sender has to ring up to nine bells, and a reader needs a credential for each sender (limited at 10 for this reason)
+- A message sent at the same time as someone joins can count as earlier history, so the new member doesn't see it.
+- Removed members can read an outbox until the device has processed the removal (this is on clients, but still)
+- If the owner loses access without transferring ownership, nobody can remove members.
+- A sender with a cooperating PDS can show members different versions of the same message, which can technically be detected
+- A modified client can leave a member out of a message, set false timestamps, or give false membership logs to invitees. Other clients detect missing messages through the hashes in later messages, and false logs through the confirmation step.
+- A new member sees a group as unconfirmed until the owner or the majority of the members have come online. If ownership was transferred and the first owner has left, the client can only compare the logs of the remaining members.
+- Clients check a quoted message against their own copy. New members don't have earlier messages, so their client marks such quotes as unverified.
+
+## Oh thank god we're done
+
+As dramatic as that heading makes it seem, this was actually pretty fun. I'm excited to see if people do something with this. I don't currently have a reference implementation of this, but that might change soon? Anyway, thanks for reading. Until next time.
