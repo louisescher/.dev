@@ -540,7 +540,7 @@ Live signals are sent to open connections only. For this, a client would notify 
 | `typing` | Someone is typing |
 | `read` | Someone has read up to a message |
 
-In encrypted conversations, the event is encrypted, so the relay can't see its type or the conversation. The exception is `inviteCreated`, because the invited person has no sender key yet. It doesn't name the group.
+In encrypted conversations, the event is encrypted, so the relay can't see its type or the conversation. The exception is `inviteCreated`, because the invited person has no sender secret yet. It doesn't name the group.
 
 An event is only a hint, meaning your device still reads the new record from the senders' PDS before it changes the conversation, so a false event can't add or remove anything.
 
@@ -568,8 +568,8 @@ def type event = {
 
 def type sealedEvent = {
     suite!: integer,
-    senderKey!: Tid,
-    wrappedKey: bytes,
+    senderSecret!: Tid,
+    wrappedSecret: bytes,
     nonce!: bytes,
     ciphertext!: bytes,
     tag!: bytes,
@@ -703,7 +703,7 @@ A recovery key or adjacent passkey is used to unlock the **vault key**, which is
 
 The identity key is what signs your [manifest record](#the-manifest). The vault key pair allows you to add new user keys to the vault down the line, without you having to unlock it.
 
-User keys themselves are used to encrypt the sender keys for messages sent to you, with a new one being created regularly. They're stored in the vault and on your devices.
+User keys themselves are used to encrypt the sender secrets for messages sent to you, with a new one being created regularly. They're stored in the vault and on your devices.
 
 Once all of these keys are created and stored in the encrypted vault, the device keys for this client are generated:
 
@@ -715,13 +715,13 @@ The private parts of these device keys never leave the device.
 
 Finally, the client signs the manifest with the identity key and publishes it, together with the first user key. The manifest lists this device's authentication and signing keys, so contacts know which devices to trust. The public encryption key is stored in your cabinet, for your own devices.
 
-Sender keys are created per conversation, before your first message is sent there. They are encrypted once to each member's user key, and to your own, and get referenced by later messages.
+Sender secrets are created per conversation, before your first message is sent there. They are encrypted once to each member's user key, and to your own, and get referenced by later messages.
 
-For every message, a message key is derived from the sender key and the message's record key. The message is encrypted with this key, plus a random key for each attachment, which are stored inside the message. A tag, made from this device's authentication key and their user key, is also attached for each member.
+For every message, a message key is derived from the sender secret and the message's record key. The message is encrypted with this key, plus a random key for each attachment, which are stored inside the message. A tag, made from this device's authentication key and their user key, is also attached for each member.
 
-To read the message, the recipient uses their user key to open the sender key, then derives the message key, and decrypts the message.
+To read the message, the recipient uses their user key to open the sender secret, then derives the message key, and decrypts the message.
 
-A device replaces its sender key before its next message when a week has passed, someone joins or leaves, or when a member has a new user key.
+A device replaces its sender secret before its next message when a week has passed, someone joins or leaves, or when a member has a new user key.
 
 Finally, the **archive key** is derived from your private user key. It is used to encrypt archived messages and conversation data in your cabinet. Old user keys are also kept to read old archives.
 
@@ -809,26 +809,26 @@ def type memberManifest = {
 
 ##### Additional Outbox Records
 
-The outbox receives two new types of records: sender keys and sealed messages.
+The outbox receives two new types of records: sender secrets and sealed messages.
 
 | Collection | Record key |
 | --- | --- |
-| `seal.tmp.senderKey` | TID |
+| `seal.tmp.senderSecret` | TID |
 | `seal.tmp.sealedMessage` | TID |
 
-`senderKey` holds the sender keys, one for every member, plus one for the owner themselves:
+`senderSecret` holds the sender secrets, one for every member, plus one for the owner themselves:
 
 ```mlf
-record senderKey {
+record senderSecret {
     suite!: integer,
     device!: string,
-    copies!: keyForMember[] constrained { maxLength: 10 },
+    copies!: secretForMember[] constrained { maxLength: 10 },
 }
 
-def type keyForMember = {
+def type secretForMember = {
     member!: Did,
     userKey!: Tid,
-    wrappedKey!: bytes,
+    wrappedSecret!: bytes,
 };
 ```
 
@@ -843,7 +843,7 @@ use seal.tmp.message.{
 
 record sealedMessage {
     suite!: integer,
-    senderKey!: Tid,
+    senderSecret!: Tid,
     nonce!: bytes,
     ciphertext!: bytes,
     tags!: memberTag[] constrained { maxLength: 10 },
@@ -1031,7 +1031,7 @@ It's also possible to add a new device without an old one by signing in, letting
 
 Removing a device from a remaining device works by unlocking the vault, creating a new user key (+ a `keyCopy` record) for all devices except the removed one, then publishing the public half as a new `userKey` record. The client takes the removed device off the device list, raises the sequence, then signs and republishes the `identity` record. Once done, it can delete the removed device's `deviceKey`. It should also end the removed device's PDS session. The removed device keeps any history and user keys it already has.
 
-Other devices pick up on the new user key, while contacts start loading the new list, reject messages from the removed device, and create new sender keys before their next message.
+Other devices pick up on the new user key, while contacts start loading the new list, reject messages from the removed device, and create new sender secrets before their next message.
 
 #### Weekly Rotation
 
