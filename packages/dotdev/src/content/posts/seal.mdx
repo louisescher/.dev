@@ -1178,4 +1178,9 @@ As dramatic as that heading makes it seem, this was actually pretty fun. I'm exc
 
 If you're interested in taking a peek behind the curtains, there's a [reference implementation on Tangled](https://tangled.org/lou.gg/seal-poc). It uses [Snowglobe](https://snowglobe.at), so it's entirely local (since the crypto is unreviewed).
 
+I also have two proposals to add to the PDS spec:
+
+1. Making it possible for the PDS to proxy space record reads to prevent IP leakage when requesting messages
+2. Allowing users to batch records for different spaces in a single request, which would allow for bigger groups (because we can batch bells)
+
 Thanks for reading, and until next time!
