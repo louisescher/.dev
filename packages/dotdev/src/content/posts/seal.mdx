@@ -388,6 +388,8 @@ A conversation is a chat between at least two and at max. 10 people.
 
 Every 1:1 conversation is identifiable via a deterministic ID derived from both participants' DIDs and the conversation's mode (unencrypted or encrypted). This helps avoid problems when two users start a conversation with each other at the same time. For larger conversations, a hash of the entry that created the conversation is used. Adding a third person to a 1:1 conversation creates a new group, and the 1:1 stays as it is.
 
+If it was possible to add people to 1:1 conversations, they'd take up that generated ID forever. And groups can't really use DIDs to generate the hash, otherwise you'll be stuck with the same group for the same people forever, because new groups would collide on the same hash. This is fine for 1:1 conversations, since you're unlikely to have more than one DM with the same person. Using the groups system for 1:1 chats also leads to issues, because you can then add people to that conversation, potentially losing years of history to a group that someone else is now part of.
+
 Messages are written once, to the outbox of the user, after which the bell of every recipient is rung once by updating the bell record. The bell ringing is the main reason for the 10 people limit, linear scaling and all.
 
 ### User Flows
@@ -1113,6 +1115,7 @@ Before y'all start grilling me over the various logic errors I've probably made 
 - Apps without encryption and apps that require it can't communicate.
 - A PDS could hide a manifest at first contact, trying to get people to start an unencrypted conversation. Clients have to ask first, but people might just accept.
 - The owner's PDS sees which app added or blocked each person. In fact, this currently happens even with encryption.
+- A malicious client can simply delete the relevant records without unlocking them. They're just records, the PDS can't stop their deletions.
 
 ### Identity
 
