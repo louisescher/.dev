@@ -34,12 +34,13 @@ I'm pretty sure a few of you, after reading the above (or just in general), expe
 
 So let's get down to business. Any good system has certain design constraints, usually ones that you set yourself. People who don't like what they're doing will call these annoying, I like to call them a challenge. No fun without some roadblocks!
 
-Here's what I want out of E2EE DMs for Colibri:
+Here's what I want out of DMs for Colibri:
 
 1. Messages work across a user's devices, with full history on new ones
 2. The PDS operator can't read messages or private keys
 3. No service besides the PDSes has to be involved (though can be included for additional functionality)
 4. Any ATproto client can implement the design, while keeping interop
+5. They should be encrypted, ideally end-to-end, though this seems to be impossible due to metadata being visible by PDS operators
 
 Non-goals:
 
@@ -52,7 +53,9 @@ Non-goals:
 - Forward secrecy, new devices should see the history
 - Keeping messages only on user devices. This proposal stores them on the PDS
 
-**Update (Dec 30):** It has been pointed out to me that some may not consider this "true" E2EE. That's fine, you can think that! My goal with this proposal was to stay fully on-protocol with the core, to make it easy to interoperate between apps based on existing standards. Standards like MLS didn't seem feasible to implement in this context, which is why I went with the design described below. If you are concerned about metadata visibility, please use other apps like [Signal](https://signal.org/) or [Germ](https://www.germnetwork.com/), as they are designed with this in mind. I'm happy to accept proposals for solutions to this, but metadata leakage can't be entirely avoided due to where data is stored.
+**Update 1 (Dec 30):** It has been pointed out to me that some may not consider this "true" E2EE. That's fine, you can think that! My goal with this proposal was to stay fully on-protocol with the core, to make it easy to interoperate between apps based on existing standards. Standards like MLS didn't seem feasible to implement in this context, which is why I went with the design described below. If you are concerned about metadata visibility, please use other apps like [Signal](https://signal.org/) or [Germ](https://www.germnetwork.com/), as they are designed with this in mind. I'm happy to accept proposals for solutions to this, but metadata leakage can't be entirely avoided due to where data is stored.
+
+**Update 2 (Dec 30)**: After some discussion on the topic, I've opted to adjust the text of the encryption extension to explicitly not mention "E2EE", since people have voiced concerns over metadata leaks. Thank you all for the feedback!
 
 Last but not least, we need a name so we can talk about this easily. I present to you:
 
@@ -641,7 +644,7 @@ A record has either `address` or, with encryption, `sealed`, which decrypts to t
 
 ### The Encryption Extension
 
-Here's the big one. The encryption extension encrypts a conversation end-to-end.
+Here's the big one. The encryption extension allows encrypting the messages in a conversation. PDS operators can still read metadata, which is why they aren't considered fully "end-to-end" encrypted.
 
 Encrypted Messages use a separate mode with separate record types. An (intended) side effect of this is that a conversation **cannot change its mode**. Having said that, it's possible to ["move" a conversation to encryption](#move-to-encryption).
 
