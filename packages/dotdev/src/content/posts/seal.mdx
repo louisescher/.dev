@@ -42,7 +42,7 @@ Non-goals:
 - Disappearing messages, again due to protocol limitations
 - Server-side search
 - Forward secrecy, new devices should see the history
-- Keeping messages only on user devices. This proposal stores them on the PDS 
+- Keeping messages only on user devices. This proposal stores them on the PDS
 
 Last but not least, we need a name so we can talk about this easily. I present to you:
 
@@ -164,7 +164,7 @@ The cabinet is where you store copies of messages you've seen. Only you can acce
 | Collection | Record key | Contents |
 | --- | --- | --- |
 | `seal.tmp.archive` | TID | A bundle of received messages incl. attachments |
-| `seal.tmp.conversation` | Conversation ID | Membership log, read position, settings | 
+| `seal.tmp.conversation` | Conversation ID | Membership log, read position, settings |
 | `seal.tmp.contact` | The contact's DID | Which client added or blocked the person |
 
 The cabinet and inbox must be kept in sync with each other, based on the contact list stored in the cabinet. It dictates the access list of the inbox and should be the source of truth.
@@ -396,7 +396,7 @@ Next, the client should add relevant contacts for the user.
 
 #### Adding contacts
 
-The source of contacts is arbitrary. Since contacts can be anything, each client should add its own contacts upon setup. 
+The source of contacts is arbitrary. Since contacts can be anything, each client should add its own contacts upon setup.
 
 Contacts are added by 1) adding them to the list of senders with write access to this user's inbox, and 2) by writing a `seal.tmp.contact` record to the cabinet.
 
@@ -410,7 +410,7 @@ A client must not remove non-contacts (blocked or otherwise) from a conversation
 
 This chapter assumes that we don't use a contact list to limit who can message us, and instead have made our inbox space public to anyone.
 
-When first initiating a conversation, other users and clients are expected to write a `seal.tmp.request` record to our inbox. This indicates that they would like to be added to our contacts, and would like to message us. Clients can surface this as a request to the user, with the option to block the user or allow the request. 
+When first initiating a conversation, other users and clients are expected to write a `seal.tmp.request` record to our inbox. This indicates that they would like to be added to our contacts, and would like to message us. Clients can surface this as a request to the user, with the option to block the user or allow the request.
 
 Clients must ignore bells placed in the inbox by non-contacts when in public mode, unless they originate from conversations the user is already part of.
 
@@ -422,11 +422,13 @@ Outboxes are re-created every time someone else joins the conversation. Otherwis
 
 #### Messaging
 
-Sending a message is now as simple as creating a record on your PDS, inside of the outbox space tied to the conversation, then updating the bells of all recipients. 
+Sending a message is now as simple as creating a record on your PDS, inside of the outbox space tied to the conversation, then updating the bells of all recipients.
 
-Editing this message requires posting an update record, deleting one a deletion record. Reactions, read receipts, etc. are also their own records. See the content definitions under [outboxes](#outboxes) for more.
+Editing this message requires posting an edit record. To delete one, the client deletes the original record from the outbox and posts a deletion record, so that recipients can remove it from their archive. Reactions, read receipts, etc. are also their own records. See the content definitions under [outboxes](#outboxes) for more.
 
 To receive messages, you have to poll your inbox for bell rings. Once a bell has rung, request the relevant outbox from that user's PDS and fetch the newest message(s).
+
+No server decides the order of messages. Instead, every message lists the hashes of the latest messages its sender had seen, in `previous`. Clients sort by those links first, then by the time in the record key, then by the author's DID. This way, everyone with the same messages sees the same order, though a late message can show up above newer ones.
 
 #### Blocking someone else
 
@@ -520,7 +522,7 @@ Live signals are sent to open connections only. For this, a client would notify 
 | `typing` | Someone is typing |
 | `read` | Someone has read up to a message |
 
-In encrypted conversations, the event is encrypted, so the relay can't see its type or the conversation. 
+In encrypted conversations, the event is encrypted, so the relay can't see its type or the conversation.
 
 An event is only a hint, meaning your device still reads the new record from the senders' PDS before it changes the conversation, so a false event can't add or remove anything.
 
@@ -663,7 +665,7 @@ Below is a list of attackers and potential attack vectors
 
 A few more notes:
 
-- Forward secrecy, as established, is a non-goal, and is not provided. 
+- Forward secrecy, as established, is a non-goal, and is not provided.
 - It is possible to recover after a key theft using the weekly rotation described below, if the attacker only copied the keys once and has lost access since.
 - Sender authentication is facilitated through a tag only visible to the recipient
 - Deniability exists for message content, with the caveat that a PDS can confirm which ciphertext one of its accounts stored
@@ -694,7 +696,7 @@ Finally, the client signs the manifest with the identity key and publishes it, t
 
 Sender keys are created per conversation, before your first message is sent there. They are encrypted once to each member's user key, and to your own, and get referenced by later messages.
 
-For every message, a message key is derived from the sender key and the message's record key. The message is encrypted with this key, plus a random key for each attachment, which are stored inside the message. A tag, made from this device's authentication key and their user key, is also attached for each member. 
+For every message, a message key is derived from the sender key and the message's record key. The message is encrypted with this key, plus a random key for each attachment, which are stored inside the message. A tag, made from this device's authentication key and their user key, is also attached for each member.
 
 To read the message, the recipient uses their user key to open the sender key, then derives the message key, and decrypts the message.
 
@@ -739,7 +741,7 @@ def type device = {
 };
 ```
 
-Each of the `userKey` records holds a public user key, since they change frequently. 
+Each of the `userKey` records holds a public user key, since they change frequently.
 
 **URI**: `at:space/{owner}/seal.tmp.manifest/self/{owner}/seal.tmp.userKey/{TID}`
 
@@ -1065,7 +1067,7 @@ There are steps that can be taken to lessen risk. Web sessions are inherently le
 
 #### Move to Encryption
 
-It is common for users of unencrypted chats to want to upgrade to use encryption. While the encryption extension runs in fixed mode, meaning a conversation can never change its mode, it _is_ possible for a client to keep showing an unencrypted conversation above the start of the move to encryption. This link is only possible for the move from unencrypted to encrypted messaging. 
+It is common for users of unencrypted chats to want to upgrade to use encryption. While the encryption extension runs in fixed mode, meaning a conversation can never change its mode, it _is_ possible for a client to keep showing an unencrypted conversation above the start of the move to encryption. This link is only possible for the move from unencrypted to encrypted messaging.
 
 For 1:1 conversations, the IDs of either mode are derived from the two DIDs, meaning clients can easily discover the matching conversation. Apps can offer to do this automatically as the "upgrade" path.
 
@@ -1081,7 +1083,7 @@ Clients with the extension rely only on the encrypted side for the link, because
 
 Often, different apps want to offer different capabilities to their users by default. When using SEAL, these configurations are called "profiles". Profiles include the used extension, plus the version of SEAL core that is used, and the defaults the app sets for its users.
 
-At time of writing, I'm not sure if these should be published on-protocol, or if they're just nice to have as spec sheets. 
+At time of writing, I'm not sure if these should be published on-protocol, or if they're just nice to have as spec sheets.
 
 Here's an overview of profiles that come from the spec itself:
 
