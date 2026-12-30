@@ -673,7 +673,7 @@ A few more notes:
 
 - Forward secrecy, as established, is a non-goal, and is not provided.
 - It is possible to recover after a key theft using the weekly rotation described below, if the attacker only copied the keys once and has lost access since.
-- Sender authentication is facilitated through a tag only visible to the recipient
+- Sender authentication is facilitated through a tag that only the recipient can verify
 - Deniability exists for message content, with the caveat that a PDS can confirm which ciphertext one of its accounts stored
 
 #### Additional Requirements
@@ -860,7 +860,7 @@ def type body = {
 
 The `suite` integer specifies a full set of algorithms as a single number. Suite 1 uses X-Wing for key wrapping, X25519 for sender auth, and elliptic curve signatures for manifests and rotations. As I'm not a cybersecurity expert by any means, so I'm very open to suggestions of what to use.
 
-Messages are not signed. The sender's device and each recipient derive a shared key from the device's authentication key and the recipient's user key, using X25519. This is the tag in the message. For the recipient, it proves that only the sender's device or the recipient could've made the tag, and since the recipient didn't write the message, it must be from the sender. Everyone else just sees a tag from either the sender or the recipient.
+Messages are not signed. The sender's device and each recipient derive a shared key from the device's authentication key and the recipient's user key, using X25519. The device uses that key to compute the tag in the message. For the recipient, it proves that only the sender's device or the recipient could've made the tag, and since the recipient didn't write the message, it must be from the sender. Everyone else just sees a tag from either the sender or the recipient.
 
 ##### Additional Cabinet Records
 
@@ -1021,9 +1021,9 @@ The new device checks the tag to confirm that the PDS did not interfere, then de
 
 It's also possible to add a new device without an old one by signing in, letting the device create its keys, then unlocking the vault with a recovery key or passkey. The new device then gets all user keys from the vault, adds itself to the device list, and publishes the `identity` record, its `deviceKey`, and then loads your history.
 
-Removing a device from a remaining device works by unlocking the vault, creating a new user key (+ a `keyCopy` record) for all devices except the removed one, then publishing the public half as a new `userKey` record. The client stops showing the removed device, raises the sequence, then signs and republishes the `identity` record. Once done, it can delete the removed device's `deviceKey`.
+Removing a device from a remaining device works by unlocking the vault, creating a new user key (+ a `keyCopy` record) for all devices except the removed one, then publishing the public half as a new `userKey` record. The client takes the removed device off the device list, raises the sequence, then signs and republishes the `identity` record. Once done, it can delete the removed device's `deviceKey`. It should also end the removed device's PDS session. The removed device keeps any history and user keys it already has.
 
-Other devices pick up on the new user key, while contacts start loading the new list, reject messages from the removedDevice, and create new sender keys before their next message.
+Other devices pick up on the new user key, while contacts start loading the new list, reject messages from the removed device, and create new sender keys before their next message.
 
 #### Weekly Rotation
 
@@ -1039,6 +1039,8 @@ If two devices rotate at the same time, a fixed rule picks one key. Devices keep
 A device that stays offline keeps its old encryption key. If someone copied that key, they can still open new user keys until the device comes back, is revoked, or is dropped after 90 days.
 
 Old user keys stay available for history. Rotation locks out someone who copied the keys once. Malware that is still on a device receives the new key too. Changing the device list always requires the vault.
+
+Devices that haven't replaced their encryption key for 90 days are dropped. The rotating device doesn't create a copy of the new user key for them, and lists them in `droppedDevices` in the new `userKey` record, so contacts stop accepting their messages. The next time the vault is unlocked, they're removed from the `identity` record as well. A device never drops itself, so you can come back to your only device after a long break.
 
 #### Passkeys
 
