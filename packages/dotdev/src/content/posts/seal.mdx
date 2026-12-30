@@ -234,6 +234,10 @@ Clients are named by their OAuth client ID. `blocked` is only present while the 
 
 Outboxes are where messages are written to. Each user holds an outbox per conversation. It holds only messages (`seal.tmp.message`, TID keys). When sending a message, the user first creates the record in their outbox, then notifies all participants of the conversation using bell records.
 
+The reason for not using a single shared space per conversation is that said space would be limited to exactly one owner. The owner's PDS would then be the only one who could control the member list and hand out access. Also, if that person's PDS goes down, they delete their account, or something else happens, the conversation is lost.
+
+Additionally, for a 1:1 chat, you'd have to decide who owns the conversation. With outboxes, everyone owns the space that their own messages are in, so a PDS going offline only affects the messages of the people on it. The price for this is that every member has to manage their own access list, and that we need bells to tell people where to look.
+
 **URI**: `
 at:space/{sender}/seal.tmp.outbox/{outbox}/{sender}/seal.tmp.message/{message}`
 
@@ -493,7 +497,7 @@ Relays are chosen per-person. Since push tokens belong to a client's publisher, 
 
 #### Setup
 
-When a user's device registers with a relay, it receives a push token from the relay. Next, the relay creates an opaque address (`relay.example.com/a/kJHuierjki23oAhdisalYd`) for each of their contacts, then gives them to the device.
+When a user's device registers with a relay, it gives the relay its push token, which comes from a push service such as APNs or FCM. Next, the relay creates an opaque address (`relay.example.com/a/kJHuierjki23oAhdisalYd`) for each of their contacts, then gives them to the device.
 
 The user's device then shares each address with the matching contact (encrypted when encryption is used). Starting from there, other users can use that address to contact you via your Relay!
 
@@ -501,9 +505,9 @@ Each client that you use gets its own record with a random key. Senders must not
 
 #### Push Notifications
 
-A relay has two modes of operation. It can either relay the contents of a message or just inform the device about a new message. In either case, the relay sees the contents (or the encrypted content when using the encryption extension).
+A relay has two modes of operation. It can either relay the contents of a message or just inform the device about a new message. When it relays contents, the relay can read them, unless the encryption extension is used. Otherwise, it only learns that something happened.
 
-Users in either mode (un-/encrypted) must be able to choose what their relay sends them, to avoid potential leaks to third parties such as Google and Apple. A sender can opt out of the body being sent by simply omitting it.
+Users in either mode (un-/encrypted) must be able to choose whether senders include the contents, using `includeContent` in their [`relayAddress`](#relayaddress) record. This avoids potential leaks to third parties such as Google and Apple. A sender can also opt out by simply omitting the contents.
 
 The delivery of these notifications is up to the relay. It may deliver notifications via any way it sees fit, for example using APNS or UnifiedPush.
 
@@ -511,7 +515,7 @@ The delivery of these notifications is up to the relay. It may deliver notificat
 
 Besides push notifications, the relay is also able to provide real-time functionality to clients. The relay uses this to prevent the polling that clients have to rely on when using SEAL core.
 
-Live signals are sent to open connections only. For this, a client would notify the recipient's relay about what it is doing. If that relay has an open connection with the recipient (usually via a WebSocket, though other methods are allowed), it forwards the event, and vice versa.
+Live signals are sent to open connections only. For this, a client would notify the recipient's relay about what it is doing. If that relay has an open connection with the recipient (usually via a WebSocket, though other methods are allowed), it forwards the event. Events in the other direction go through the other person's relay.
 
 | Event | Sent when |
 | --- | --- |
@@ -522,9 +526,11 @@ Live signals are sent to open connections only. For this, a client would notify 
 | `typing` | Someone is typing |
 | `read` | Someone has read up to a message |
 
-In encrypted conversations, the event is encrypted, so the relay can't see its type or the conversation.
+In encrypted conversations, the event is encrypted, so the relay can't see its type or the conversation. The exception is `inviteCreated`, because the invited person has no sender key yet. It doesn't name the group.
 
 An event is only a hint, meaning your device still reads the new record from the senders' PDS before it changes the conversation, so a false event can't add or remove anything.
+
+The relay drops live events for devices that aren't connected. Clients therefore check their inbox once when they start, reconnect, or return to the foreground. They also check every few minutes while a contact or group member hasn't shared a relay address, or while the inbox is open to everyone. If the relay itself goes down, they go back to polling like in SEAL core.
 
 - **Typing:** The device repeats the event every 3 seconds. The other side hides the indicator when a message arrives, or 5 seconds after the last event. Someone who turns off typing or the relay neither sends nor sees it.
 - **Read receipts:** `read` replaces the outbox record. Clients that don't use read receipts send it only to the user's own devices.
@@ -1127,7 +1133,7 @@ Before y'all start grilling me over the various logic errors I've probably made 
 - PDS operators can see who talks to whom, padded size, and whether a message has attachments, who sent a contact request, plus the member list of each conversation
 - IP addresses currently get leaked, because reads happen with direct calls to the PDSes, not via a PDS proxy
 - The relay extension can link the addresses that belong to a single device, then correlate IP addresses and timings
-- It's possible to check whether an account has a mailbox
+- It's possible to check whether an account has an inbox
 
 ### Delivery & Deletion
 
@@ -1135,9 +1141,8 @@ Before y'all start grilling me over the various logic errors I've probably made 
 - Each conversation needs an outbox, which results in potentially a lot of spaces, plus a new space after each member addition
 - Ordering isn't figured out yet. This is a big one, TID-only ordering isn't resistant to messages being placed in incorrect positions, whether intentionally or unintentionally
 - Deletion depends on cooperating clients and PDSes (then again, people can just screenshot stuff)
-- A relay can withhold events until the next mailbox check
+- A relay can withhold events until the next inbox check
 - There are no notifications without a relay
-- I'm not sure how/if multiple relays for a single user/device would function
 
 ### Apps & Platforms
 
