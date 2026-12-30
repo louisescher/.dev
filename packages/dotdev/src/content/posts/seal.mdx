@@ -94,14 +94,14 @@ The inbox is where you receive notifications about new messages. We're stealing 
 
 The access list is derived from the [cabinet](#the-cabinet). Clients must keep it in sync.
 
-As the owner of the space, you can read any of the messages without an issue. Remember that spaces are purely logical, and that the actual write happens on their PDS.
+As the owner of the space, you can read any of the records without an issue. Remember that spaces are purely logical, and that the actual write happens on the sender's PDS.
 
 The inbox holds three types of records:
 
 | Collection | Record key | Writers | Contents |
 | --- | --- | --- | --- |
 | `seal.tmp.request` | `self` | Non-contact sender | Creation time |
-| `seal.tmp.invite` | TID | Invitee | Conversation ID, membership log |
+| `seal.tmp.invite` | TID | Inviter | Conversation ID, membership log |
 | `seal.tmp.bell` | Outbox key | Sender | record key of the newest message |
 
 By default, `request` entries are blocked due to the default contact-only policy. Opening up the space for public writes allows for anyone to create a `request` entry in the recipient's inbox, which clients should surface.
@@ -139,7 +139,7 @@ record invite {
 
 As soon as those clients notice the bell ring, they start a new outbox with the new user in the member list.
 
-Bells are records stored at the outboxes' record key that get overwritten whenever an event has happened. They point to the record key of the newest message in that outbox:
+Bells are records that use the sender's outbox key as their record key. They get overwritten whenever an event has happened. They point to the record key of the newest message in that outbox:
 
 **URI**:
 
@@ -147,7 +147,7 @@ Bells are records stored at the outboxes' record key that get overwritten whenev
 
 **Shape**:
 ```mlf
-// Key is the outboxes' record key
+// Key is the key of the sender's outbox
 @key("any")
 record bell {
     version!: integer,
@@ -155,7 +155,7 @@ record bell {
 }
 ```
 
-In this example, `k7f2q9x4m1` (from the URI) is the record key of the sender's outbox, while `3mabc2defgh2x` is the record key of the latest message there.
+`{outbox}` is the key of the sender's outbox, while `latest` is the record key of the newest record there. Clients open the outbox when `latest` differs from the last value they saw.
 
 #### The Cabinet
 
