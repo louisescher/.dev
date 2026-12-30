@@ -52,6 +52,8 @@ Non-goals:
 - Forward secrecy, new devices should see the history
 - Keeping messages only on user devices. This proposal stores them on the PDS
 
+**Update (Dec 30):** It has been pointed out to me that some may not consider this "true" E2EE. That's fine, you can think that! My goal with this proposal was to stay fully on-protocol with the core, to make it easy to interoperate between apps based on existing standards. Standards like MLS didn't seem feasible to implement in this context, which is why I went with the design described below. If you are concerned about metadata visibility, please use other apps like [Signal](https://signal.org/) or [Germ](https://www.germnetwork.com/), as they are designed with this in mind.
+
 Last but not least, we need a name so we can talk about this easily. I present to you:
 
 **SEAL** (**S**pace-**E**ncapsulated **A**Tproto **L**etters)
