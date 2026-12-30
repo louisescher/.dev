@@ -163,11 +163,72 @@ The cabinet is where you store copies of messages you've seen. Only you can acce
 
 | Collection | Record key | Contents |
 | --- | --- | --- |
-| `seal.tmp.archive` | TID | A received message incl. attachments |
+| `seal.tmp.archive` | TID | A bundle of received messages incl. attachments |
 | `seal.tmp.conversation` | Conversation ID | Membership log, read position, settings | 
 | `seal.tmp.contact` | The contact's DID | Which client added or blocked the person |
 
 The cabinet and inbox must be kept in sync with each other, based on the contact list stored in the cabinet. It dictates the access list of the inbox and should be the source of truth.
+
+**Archive**: `at:space/{owner}/seal.tmp.cabinet/self/{owner}/seal.tmp.archive/{tid}`
+
+```mlf
+record archive {
+    version!: integer,
+    messages!: archivedMessage[],
+}
+
+def type archivedMessage = {
+    author!: Did,
+    key!: Tid,
+    message!: unknown,
+};
+```
+
+`message` holds the original `message` record, including its blob references. The client uploads those blobs to its own PDS first.
+
+**Conversation**: `at:space/{owner}/seal.tmp.cabinet/self/{owner}/seal.tmp.conversation/{conversation}`
+
+```mlf
+use seal.tmp.message.{ logEntry, messageRef };
+
+@key("any")
+record conversation {
+    version!: integer,
+    mode!: string constrained { enum: ["unencrypted", "encrypted"] },
+    log!: logEntry[],
+    ownOutbox!: string,
+    outboxes!: outboxRef[],
+    readUpTo: messageRef[],
+    settings: settings,
+}
+
+def type outboxRef = {
+    author!: Did,
+    key!: string,
+};
+
+def type settings = {
+    muted: boolean,
+};
+```
+
+**Contact**: `at:space/{owner}/seal.tmp.cabinet/self/{owner}/seal.tmp.contact/{did}`
+
+```mlf
+@key("any")
+record contact {
+    version!: integer,
+    addedBy!: Uri[],
+    blocked: block,
+}
+
+def type block = {
+    by!: Uri,
+    at!: Datetime,
+};
+```
+
+Clients are named by their OAuth client ID. `blocked` is only present while the person is blocked.
 
 #### Outboxes
 
