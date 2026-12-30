@@ -587,9 +587,13 @@ def type read = {
 
 ##### `relayAddress`
 
-Record key: Random, one for each app
+Each client writes this record to the inbox of every contact and group member that should be able to reach its user. The record key is random, with one record per client.
+
+**URI**: `at:space/{recipient}/seal.tmp.inbox/self/{sender}/seal.tmp.relayAddress/{key}`
 
 ```mlf
+use seal.tmp.defs.sealedBox;
+
 @key("any")
 record relayAddress {
     version!: integer,
@@ -597,8 +601,11 @@ record relayAddress {
     sealed: sealedBox,
     includeContent: boolean,
 }
+```
 
-// This is used in sealedInvites as well
+`sealedBox` holds data encrypted for one person. The encryption extension uses it for invites as well, so it's defined in `seal.tmp.defs`:
+
+```mlf
 def type sealedBox = {
     suite!: integer,
     device!: string,
