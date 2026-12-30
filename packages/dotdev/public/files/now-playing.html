@@ -19,14 +19,9 @@
 		</script>
 
 		<script>
-			/* ─── credentials ───────────────────────────────────────────────────────────
-   Kept out of the URL on purpose, so the panel never writes them into a
-   query string you might have on screen. ?user= and ?key= still override.
-   Key: https://www.last.fm/api/account/create                              */
 			const CONFIG = {
-				user: "", // Last.fm username
-				key: "", // Last.fm API key
-				art: "/api/status", // endpoint supplying { image: "data:...", artists: "..." }
+				did: "did:plc:w64dlsa4zwjv2wljlvmymldc",
+				art: "/api/status",
 			};
 		</script>
 
@@ -554,8 +549,7 @@
 					? Math.min(hi, Math.max(lo, parseFloat(Q.get(k)) || cur))
 					: cur;
 
-			const USER = Q.get("user") || CONFIG.user;
-			const KEY = Q.get("key") || CONFIG.key;
+			const DID = CONFIG.did;
 			const ART = Q.get("art") || CONFIG.art;
 
 			/* ─── settings ───────────────────────────────────────────────────────────── */
@@ -620,8 +614,6 @@
 
 			function syncURL() {
 				const p = new URLSearchParams();
-				if (Q.get("user")) p.set("user", Q.get("user"));
-				if (Q.get("key")) p.set("key", Q.get("key"));
 				if (Q.get("art")) p.set("art", Q.get("art"));
 				for (const k in DEFAULTS) {
 					let v = S[k];
@@ -1160,20 +1152,63 @@
 				marquee(ui("artists"));
 			}
 
-			/* ─── Last.fm ────────────────────────────────────────────────────────────── */
-			const LFM =
-				"https://ws.audioscrobbler.com/2.0/?format=json&api_key=" +
-				encodeURIComponent(KEY);
-			const recentURL = () =>
-				LFM +
-				"&method=user.getrecenttracks&limit=1&user=" +
-				encodeURIComponent(USER);
-			const infoURL = (a, t) =>
-				LFM +
-				"&method=track.getInfo&autocorrect=1&artist=" +
-				encodeURIComponent(a) +
-				"&track=" +
-				encodeURIComponent(t);
+			let pdsUrl = null;
+
+			async function getJSON(url) {
+				const res = await fetch(url, { cache: "no-store" });
+
+				if (!res.ok) throw new Error(`${url} returned ${res.status}`);
+
+				return res.json();
+			}
+
+			async function resolvePds() {
+				const doc = await getJSON("https://plc.directory/" + DID);
+
+				return doc.service.find((s) => s.id === "#atproto_pds").serviceEndpoint;
+			}
+
+			async function fetchStatus() {
+				pdsUrl = pdsUrl || (await resolvePds());
+
+				const query = new URLSearchParams({
+					repo: DID,
+					collection: "fm.teal.actor.status",
+					rkey: "self",
+				});
+
+				try {
+					const url = pdsUrl + "/xrpc/com.atproto.repo.getRecord?" + query;
+
+					return (await getJSON(url)).value;
+				} catch (e) {
+					pdsUrl = null;
+
+					throw e;
+				}
+			}
+
+			function currentTrack(status) {
+				const item = status.item;
+
+				if (!item.trackName) return null;
+
+				const start = Date.parse(item.playedTime || status.time);
+				const length = (item.duration || 0) * 1000;
+
+				const expiry = status.expiry
+					? Date.parse(status.expiry)
+					: Date.parse(status.time) + 600000;
+
+				if (Date.now() >= Math.max(expiry, start + length)) return null;
+
+				return {
+					title: item.trackName,
+					artists: item.artists.map((a) => a.artistName).join(", "),
+					start,
+					length,
+				};
+			}
 
 			let trackKey = null,
 				startedAt = 0,
@@ -1224,7 +1259,6 @@
 				if (!ART) return;
 				try {
 					const d = await (await fetch(ART, { cache: "no-store" })).json();
-					if (d.artists) setText(ui("artists"), d.artists);
 					if (d.image && d.image !== imgSrc) {
 						imgSrc = d.image;
 						await loadImage(d.image);
@@ -1232,34 +1266,10 @@
 				} catch (e) {}
 			}
 
-			async function fetchDuration(artist, track) {
-				duration = 0;
-				try {
-					const d = await (
-						await fetch(infoURL(artist, track), { cache: "no-store" })
-					).json();
-					duration = parseInt(d && d.track && d.track.duration, 10) || 0;
-				} catch (e) {}
-			}
-
 			async function poll() {
-				if (!USER || !KEY) {
-					ui("label").textContent = "Setup";
-					setText(ui("title"), "Add a Last.fm user and key");
-					setText(ui("artists"), "top of this file, or ?user= &key=");
-					document.body.classList.add("offline");
-					return;
-				}
 				try {
-					const d = await (
-						await fetch(recentURL(), { cache: "no-store" })
-					).json();
-					const t =
-						d &&
-						d.recenttracks &&
-						d.recenttracks.track &&
-						d.recenttracks.track[0];
-					const live = !!(t && t["@attr"] && t["@attr"].nowplaying === "true");
+					const track = currentTrack(await fetchStatus());
+					const live = track !== null;
 
 					document.body.classList.toggle("offline", !live);
 					if (!live) {
@@ -1273,17 +1283,17 @@
 						return;
 					}
 
-					const artist = t.artist["#text"] || t.artist.name || "";
-					const key = artist + "|" + t.name;
+					startedAt = track.start;
+					duration = track.length;
+
+					const key = track.artists + "|" + track.title;
 					if (key === trackKey) return;
 
 					trackKey = key;
-					startedAt = Date.now();
 					ui("label").textContent = "Now playing";
-					setText(ui("title"), t.name);
-					setText(ui("artists"), artist);
+					setText(ui("title"), track.title);
+					setText(ui("artists"), track.artists);
 
-					fetchDuration(artist, t.name);
 					fetchArt();
 					clearTimeout(catchup);
 					catchup = setTimeout(

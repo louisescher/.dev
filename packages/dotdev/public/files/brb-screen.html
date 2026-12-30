@@ -192,7 +192,7 @@
   <label><span>squares anim</span><input id="sq" type="checkbox" checked></label>
   <label><span>globe anim</span><input id="gl" type="checkbox" checked></label>
   <label><span>polyhedron anim</span><input id="po" type="checkbox" checked></label>
-  <small>?text=... sets the headline · ?user= ?key= ?art= set the Last.fm source · H toggles panel</small>
+  <small>?text=... sets the headline · ?art= sets the album art source · H toggles panel</small>
 </div>
 
 <script>
@@ -715,11 +715,8 @@ function polyTick(t){
 }
 
 /* ---- now playing: character-grid album art + track meta, palette source ---- */
-/* credentials come from the URL — this file is public, nothing is baked in.
-   Key: https://www.last.fm/api/account/create */
-const USER = Q.get('user') || '';
-const KEY  = Q.get('key')  || '';
-const ARTE = Q.get('art')  || '/api/status'; /* { image: "data:...", artists: "..." } */
+const DID  = 'did:plc:w64dlsa4zwjv2wljlvmymldc';
+const ARTE = Q.get('art')  || '/api/status';
 /* fixed render settings: dense 70-step ramp, no knobs, no query params */
 const NP = { ramp:' .\'`^",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$',
              size:110, cols:72, rows:48, gam:1, con:1.15, sat:1.2, lev:6 };
@@ -812,9 +809,35 @@ function setText(box, text){
 }
 function remeasure(){ marquee(ui('np-title')); marquee(ui('np-artists')); }
 
-/* ---- Last.fm ---- */
-const LFM = 'https://ws.audioscrobbler.com/2.0/?format=json&api_key=' + encodeURIComponent(KEY);
-const recentURL = () => LFM + '&method=user.getrecenttracks&limit=1&user=' + encodeURIComponent(USER);
+let pdsUrl = null;
+async function getJSON(url){
+  const res = await fetch(url, {cache:'no-store'});
+  if (!res.ok) throw new Error(url + ' returned ' + res.status);
+  return res.json();
+}
+async function resolvePds(){
+  const doc = await getJSON('https://plc.directory/' + DID);
+  return doc.service.find(s => s.id === '#atproto_pds').serviceEndpoint;
+}
+async function fetchStatus(){
+  pdsUrl = pdsUrl || await resolvePds();
+  const query = new URLSearchParams({ repo:DID, collection:'fm.teal.actor.status', rkey:'self' });
+  try{
+    return (await getJSON(pdsUrl + '/xrpc/com.atproto.repo.getRecord?' + query)).value;
+  }catch(e){
+    pdsUrl = null;
+    throw e;
+  }
+}
+function currentTrack(status){
+  const item = status.item;
+  if (!item.trackName) return null;
+  const start = Date.parse(item.playedTime || status.time);
+  const length = (item.duration || 0) * 1000;
+  const expiry = status.expiry ? Date.parse(status.expiry) : Date.parse(status.time) + 600000;
+  if (Date.now() >= Math.max(expiry, start + length)) return null;
+  return { title:item.trackName, artists:item.artists.map(a => a.artistName).join(', ') };
+}
 let trackKey = null, imgSrc = null, catchup = null;
 function loadImage(src){
   return new Promise(res=>{
@@ -837,22 +860,13 @@ async function fetchArt(){
   if (!ARTE) return;
   try{
     const d = await (await fetch(ARTE, {cache:'no-store'})).json();
-    if (d.artists) setText(ui('np-artists'), d.artists);
     if (d.image && d.image !== imgSrc){ imgSrc = d.image; await loadImage(d.image); }
   }catch(e){}
 }
 async function npPoll(){
-  if (!USER || !KEY){
-    ui('np-label').textContent = 'Setup';
-    setText(ui('np-title'), 'Add a Last.fm user and key');
-    setText(ui('np-artists'), '?user= and ?key= in the URL');
-    document.body.classList.add('offline');
-    return;
-  }
   try{
-    const d = await (await fetch(recentURL(), {cache:'no-store'})).json();
-    const t = d && d.recenttracks && d.recenttracks.track && d.recenttracks.track[0];
-    const live = !!(t && t['@attr'] && t['@attr'].nowplaying === 'true');
+    const track = currentTrack(await fetchStatus());
+    const live = track !== null;
     document.body.classList.toggle('offline', !live);
     if (!live){
       if (trackKey !== 'off'){
@@ -863,13 +877,12 @@ async function npPoll(){
       }
       return;
     }
-    const artist = t.artist['#text'] || t.artist.name || '';
-    const key = artist + '|' + t.name;
+    const key = track.artists + '|' + track.title;
     if (key === trackKey) return;
     trackKey = key;
     ui('np-label').textContent = 'Now playing';
-    setText(ui('np-title'), t.name);
-    setText(ui('np-artists'), artist);
+    setText(ui('np-title'), track.title);
+    setText(ui('np-artists'), track.artists);
     fetchArt();
     clearTimeout(catchup);
     catchup = setTimeout(fetchArt, 6000); /* the art endpoint often lags a change */
