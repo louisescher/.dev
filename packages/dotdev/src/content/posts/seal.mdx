@@ -195,7 +195,7 @@ def type archivedMessage = {
 };
 ```
 
-`message` holds the original `message` record, including its blob references. The client uploads those blobs to its own PDS first.
+`message` holds the original `message` record, including its blob references. The client uploads those blobs to its own PDS first. Encrypted conversations [use a different record](#additional-cabinet-records), where attachments are encrypted again before the upload.
 
 **Conversation**: `at:space/{owner}/seal.tmp.cabinet/self/{owner}/seal.tmp.conversation/{conversation}`
 
@@ -988,9 +988,16 @@ def type archivedMessage = {
     author!: Did,
     key!: Tid,
     message!: messageBody,
-    blobs: integer[],
+    blobs: archivedBlob[],
+};
+
+def type archivedBlob = {
+    index!: integer constrained { minimum: 0 },
+    key!: bytes,
 };
 ```
+
+Before archiving a message with attachments, the client decrypts and encrypts them again with a new random key. Otherwise, the archived file would be identical to the one in the sender's outbox, and matching CIDs would show PDS operators that the two accounts shared a file. `blobs` in an archived message lists these files in their original order: `index` is the position in the archive record's `blobs`, and `key` is the new key.x
 
 And, last but not least, the sealed conversation records (`seal.tmp.sealedConversation`), with the record key being a keyed hash of the conversation ID it belongs to:
 
@@ -1142,6 +1149,7 @@ Before y'all start grilling me over the various logic errors I've probably made 
 ### Metadata
 
 - PDS operators can see who talks to whom, padded size, and whether a message has attachments, who sent a contact request, plus the member list of each conversation
+- Archived attachments are encrypted again, but keep their padded size. PDS operators can still use it to guess that two accounts stored the same file.
 - IP addresses currently get leaked, because reads happen with direct calls to the PDSes, not via a PDS proxy
 - The relay extension can link the addresses that belong to a single device, then correlate IP addresses and timings
 - It's possible to check whether an account has an inbox
